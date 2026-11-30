@@ -113,6 +113,7 @@
     }
     .cd-time.urgent { color: #ff8a7a; }
     .cd-time.closed { color: rgba(200,200,200,0.5); }
+    .cd-time.late   { color: #ff8a7a; }
     .cd-deadline {
       font-family: 'DM Mono', monospace;
       font-size: 11px; color: rgba(247,242,232,0.55);
@@ -411,7 +412,7 @@
     <h1>Research &amp; Reflection Paper</h1>
     <p class="subtitle">The Bill of Obligations and American History — Final Submission</p>
     <div class="countdown-block">
-      <span class="cd-label">Time remaining</span>
+      <span class="cd-label" id="cd-label">Time remaining</span>
       <span class="cd-time" id="cd-time">–:––:––</span>
       <span class="cd-deadline" id="cd-deadline"></span>
     </div>
@@ -768,17 +769,22 @@ function formatCountdown(ms) {
   return `${pad(h)}:${pad(m)}:${pad(s)}`;
 }
 
+// Before the deadline the timer counts down. After the deadline the portal
+// stays open for late work and the timer counts UP (time past due).
 function tickCountdown() {
-  const timeEl = document.getElementById('cd-time');
+  const timeEl  = document.getElementById('cd-time');
+  const labelEl = document.getElementById('cd-label');
   const ms = DEADLINE - Date.now();
   if (ms <= 0) {
-    if (!deadlinePassed) { deadlinePassed = true; lockPortal(); }
-    timeEl.textContent = 'CLOSED';
-    timeEl.className   = 'cd-time closed';
-    return;
+    deadlinePassed = true;
+    labelEl.textContent = 'Past due by';
+    timeEl.textContent  = '+' + formatCountdown(-ms);
+    timeEl.className    = 'cd-time late';
+  } else {
+    labelEl.textContent = 'Time remaining';
+    timeEl.textContent  = formatCountdown(ms);
+    timeEl.className    = ms <= URGENT_MS ? 'cd-time urgent' : 'cd-time';
   }
-  timeEl.textContent = formatCountdown(ms);
-  timeEl.className   = ms <= URGENT_MS ? 'cd-time urgent' : 'cd-time';
   setTimeout(tickCountdown, 1000);
 }
 
@@ -842,7 +848,6 @@ function switchTab(name, btn) {
 //  STEP 1 — LOGIN
 // ════════════════════════════════════════════════════════
 function proceedToWrite() {
-  if (deadlinePassed) return;
   const name  = document.getElementById('inp-name').value.trim();
   const wnum  = document.getElementById('inp-wnum').value.trim().toUpperCase();
   const err   = document.getElementById('login-error');
@@ -870,7 +875,6 @@ function proceedToWrite() {
 //  STEP 2 → 3
 // ════════════════════════════════════════════════════════
 function proceedToPledge() {
-  if (deadlinePassed) return;
   const title = document.getElementById('inp-title').value.trim();
   if (!title) {
     alert('Please enter a title for your paper.');
@@ -899,7 +903,6 @@ function checkPledge() {
 }
 
 function proceedToReview() {
-  if (deadlinePassed) return;
   const allChecked = ['pledge-1','pledge-2','pledge-3','pledge-4']
     .every(id => document.getElementById(id).checked);
   const sig = document.getElementById('pledge-signature').value.trim();
@@ -936,7 +939,6 @@ function backToPledge() { showStep(3); }
 //  STEP 4 — SUBMIT
 // ════════════════════════════════════════════════════════
 async function submitPaper() {
-  if (deadlinePassed) return;
   const btn   = document.getElementById('btn-final');
   const err   = document.getElementById('submit-error');
   const essay = document.getElementById('essay-area').value;
@@ -980,7 +982,8 @@ async function submitPaper() {
     document.getElementById('confirm-details').innerHTML =
       `<strong>${studentName}</strong> &nbsp;·&nbsp; ${studentWnum}<br>` +
       `Prompt: ${promptChoice} &nbsp;·&nbsp; <em>${title}</em><br>` +
-      `${wordCount.toLocaleString()} words &nbsp;·&nbsp; Submitted: ${new Date().toLocaleString()}`;
+      `${wordCount.toLocaleString()} words &nbsp;·&nbsp; Submitted: ${new Date().toLocaleString()}` +
+      (Date.now() > DEADLINE ? `<br><span style="color:#b4432a;">Submitted after the deadline (late).</span>` : '');
     for (let i = 1; i <= 4; i++) { const d = document.getElementById('dot-'+i); if (d) d.className = 'step-dot done'; }
     for (let i = 1; i <= 3; i++) { const l = document.getElementById('line-'+i); if (l) l.className = 'step-line done'; }
     document.getElementById('progress-fill').style.width = '100%';
@@ -1249,13 +1252,7 @@ async function downloadSubmittedPDF() {
 document.getElementById('cd-deadline').textContent =
   'Due ' + DEADLINE.toLocaleString('en-US', { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' });
 
-if (Date.now() >= DEADLINE) {
-  deadlinePassed = true; lockPortal();
-  document.getElementById('cd-time').textContent = 'CLOSED';
-  document.getElementById('cd-time').className   = 'cd-time closed';
-} else {
-  tickCountdown();
-}
+tickCountdown();
 
 updateWordCount();
 
