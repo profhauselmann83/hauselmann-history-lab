@@ -37,7 +37,8 @@
 <script>
 const $ = id => document.getElementById(id);
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {auth:{persistSession:false}});
-const session = new URLSearchParams(location.search).get("s");
+const params = new URLSearchParams(location.search);
+const session = params.get("s"), code = params.get("c");
 
 function deviceId(){
   const fresh = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2,"0")).join("");
@@ -50,15 +51,16 @@ function deviceId(){
 
 async function load(){
   if(!session){ $("title").textContent = "Scan the QR code shown in class."; return; }
-  const {data, error} = await db.rpc("att_session_info", {p_session: session});
+  const {data, error} = await db.rpc("att_scan", {p_session: session, p_code: code, p_device: deviceId()});
   if(error){ $("title").textContent = "Couldn't connect. Reload to try again."; return; }
   if(data.state === "open"){
     $("title").textContent = "Class check-in";
     $("course").replaceChildren(new Option("Choose your course", ""), ...data.choices.map(c => new Option(c.course, c.id)));
     $("form").hidden = false;
   }
-  else $("title").textContent = data.state === "early" ? "Check-in isn't open yet. Reload in a few minutes."
-                              : "This check-in is closed.";
+  else $("title").textContent =
+    data.state === "early" ? "Check-in isn't open yet. Scan again in a few minutes." :
+    data.state === "stale" ? "That code has expired. Scan the one on screen now." : "This check-in is closed.";
 }
 
 $("form").addEventListener("submit", async e => {
