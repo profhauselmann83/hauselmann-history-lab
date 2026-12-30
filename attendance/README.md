@@ -7,7 +7,7 @@
 
 ## Each class
 Pick the course, type a password, click **Open check-in**, then **Full screen**.
-Say the password aloud or write it on the board. Watch the roll fill in; fix any exceptions by hand.
+The password is never displayed with the QR code; say it aloud or write it on the board. Watch the roll fill in; fix any exceptions by hand.
 The QR code changes every 30 seconds, so keep this page on screen; printouts and screenshots won't work.
 A phone that scans a fresh code has 5 minutes to finish the form.
 
