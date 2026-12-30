@@ -1,0 +1,20 @@
+# Attendance setup (GitHub Pages + Supabase)
+
+## Install (once)
+1. Open `supabase-attendance.sql` (top folder of the repo). Copy it into Supabase > SQL Editor,
+   replace `YOUR-EMAIL-HERE` on the last lines with your instructor sign-in email, and run it.
+2. Open https://profhauselmann.org/attendance/teacher.html, sign in, add a course, paste its roster.
+
+## Each class
+Pick the course, type a password, click **Open check-in**, then **Full screen**.
+Say the password aloud or write it on the board. Watch the roll fill in; fix any exceptions by hand.
+The same QR/password is for that course on that day only, and works only during the class window.
+
+## Before you rely on it
+- Test with your own phone and a fake student, at the live URL.
+- A student in the room can still text the QR link and password to an absent friend who knows
+  their own ID. The one-check-in-per-phone rule stops one phone signing in two people, but a
+  private browsing window gets around it. Compare the "here" count with a head count now and then.
+- A student locked out after 8 failed tries can be marked by hand in the roll.
+- This stores names, student IDs and attendance in your Supabase project. Check that this is
+  acceptable under district FERPA / data policy before loading a real roster.
