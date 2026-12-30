@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Library</title>
+<style>
+:root{--bg:#f7f4ee;--card:#fff;--ink:#24201b;--mute:#6d655a;--line:#ddd5c8;--accent:#7a3b2e}
+@media(prefers-color-scheme:dark){:root{--bg:#191715;--card:#24211e;--ink:#eee8df;--mute:#a89f92;--line:#3b362f;--accent:#d98b73}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:680px;margin:auto;padding:16px}
+h1{font:600 1.6rem Georgia,serif;margin:4px 0 12px}
+input,select,textarea,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%}
+button{cursor:pointer;width:auto}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
+label{display:block;font-size:.85rem;color:var(--mute);margin-top:8px}
+.row{display:flex;gap:8px;margin:8px 0;align-items:flex-end}.row>*{flex:1}.row>button{flex:0 0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0;display:flex;gap:12px}
+.card img{width:52px;height:78px;object-fit:cover;border-radius:4px}
+.card div{flex:1;min-width:0;overflow-wrap:anywhere}
+.mute{color:var(--mute);font-size:.88rem}.late{color:var(--accent);font-weight:700}
+nav{display:flex;gap:8px;margin-bottom:12px}nav button{flex:1}nav .on{border-color:var(--accent);font-weight:700}
+dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;width:min(94vw,520px)}
+#msg{position:sticky;top:0;background:var(--accent);color:var(--bg);padding:8px 12px;border-radius:8px;z-index:2}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>My Library</h1>
+<div id="msg" role="status" hidden></div>
+
+<form id="login" hidden>
+  <label>Email<input id="email" type="email" required autocomplete="username"></label>
+  <label>Password<input id="password" type="password" required autocomplete="current-password"></label>
+  <div class="row"><button class="primary">Sign in</button></div>
+</form>
+
+<div id="app" hidden>
+  <nav><button id="tabFind" class="on">Find</button><button id="tabAdd">Add books</button></nav>
+
+  <section id="find">
+    <input id="q" type="search" placeholder="Search title, author, ISBN, borrower, notes">
+    <div class="row">
+      <select id="fLoc" aria-label="Location"><option value="">All locations</option><option>Home office</option><option>Work office</option></select>
+      <select id="fStatus" aria-label="Status"><option value="">All books</option><option value="in">On the shelf</option><option value="out">Checked out</option><option value="late">Overdue</option></select>
+    </div>
+    <p class="mute" id="count"></p>
+    <div id="list"></div>
+    <div class="row"><button id="export">Export CSV</button><button id="signout">Sign out</button></div>
+  </section>
+
+  <section id="add" hidden>
+    <p class="mute">Set the shelf once, then scan every book on it.</p>
+    <label>Location<select id="aLoc"><option>Home office</option><option>Work office</option></select></label>
+    <div class="row"><label>Bookcase<input id="aCase"></label><label>Shelf<input id="aShelf"></label></div>
+    <div class="row"><button class="primary" id="scan">Start camera</button></div>
+    <div id="reader"></div>
+    <form id="isbnForm" class="row">
+      <input id="isbn" inputmode="numeric" placeholder="Or type an ISBN"><button>Look up</button>
+    </form>
+    <form id="searchForm" class="row">
+      <input id="title" placeholder="No barcode? Title and author"><button>Search</button>
+    </form>
+    <div id="results"></div>
+    <button id="manual">Enter a book by hand</button>
+  </section>
+</div>
+</main>
+
+<dialog id="dlg">
+  <form id="bookForm">
+    <label>Title<input name="title" required></label>
+    <label>Authors<input name="authors"></label>
+    <div class="row"><label>ISBN<input name="isbn"></label><label>Year<input name="year"></label></div>
+    <label>Publisher<input name="publisher"></label>
+    <label>Location<select name="location"><option>Home office</option><option>Work office</option></select></label>
+    <div class="row"><label>Bookcase<input name="bookcase"></label><label>Shelf<input name="shelf"></label></div>
+    <label>Notes<textarea name="notes" rows="2"></textarea></label>
+    <div class="row"><button class="primary">Save</button><button type="button" id="cancel">Cancel</button><button type="button" id="del">Delete</button></div>
+  </form>
+</dialog>
+
+<dialog id="loanDlg">
+  <form id="loanForm">
+    <p id="loanTitle"></p>
+    <label>Borrower<input name="borrower" required></label>
+    <label>Due date (optional)<input name="due_on" type="date"></label>
+    <div class="row"><button class="primary">Check out</button><button type="button" id="loanCancel">Cancel</button></div>
+  </form>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+const SUPABASE_URL = "https://bqrluqymscucvbiaaeai.supabase.co";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJxcmx1cXltc2N1Y3ZiaWFhZWFpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg2Njg4MTMsImV4cCI6MjA4NDI0NDgxM30.AVOjnQe_TDoWydE2wDP1_YftU1lBkYxcPuyQeZb8Nfs";   // public anon key
+
+const $ = s => document.querySelector(s);
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth:{storageKey:"library-auth"}});
+let books = [], editing = null, lending = null, scanner = null, busy = false, lastCode = "", lastAt = 0;
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today = () => new Date().toLocaleDateString("en-CA");
+let timer;
+function say(t){ const m=$("#msg"); m.textContent=t; m.hidden=false; clearTimeout(timer); timer=setTimeout(()=>m.hidden=true,4000); }
+function check({data,error}){ if(error){ say(error.message); throw error; } return data; }
+const openLoan = b => b.loans.find(l => !l.returned_on);
+const isLate = l => l && l.due_on && l.due_on < today();
+const shelfInfo = () => ({location:$("#aLoc").value, bookcase:$("#aCase").value.trim(), shelf:$("#aShelf").value.trim()});
+
+async function load(){
+  let all=[], from=0, page;
+  do { page = check(await db.from("library_books").select("*, loans:library_loans(*)").order("title").order("id").range(from, from+999));
+       all = all.concat(page); from += 1000; } while(page.length === 1000);
+  books = all; render();
+}
+
+function render(){
+  const q=$("#q").value.toLowerCase().trim(), loc=$("#fLoc").value, st=$("#fStatus").value;
+  const shown = books.filter(b => {
+    const l = openLoan(b);
+    return (!loc || b.location===loc)
+      && (!st || (st==="in" && !l) || (st==="out" && l) || (st==="late" && isLate(l)))
+      && (!q || [b.title,b.authors,b.isbn,b.notes,l?.borrower].join(" ").toLowerCase().includes(q));
+  });
+  $("#count").textContent = `${shown.length} of ${books.length} books`;
+  $("#list").innerHTML = shown.map(b => {
+    const l = openLoan(b);
+    return `<div class="card">${b.cover_url?.startsWith("https://") ? `<img src="${esc(b.cover_url)}" alt="" loading="lazy">` : ""}
+      <div><strong>${esc(b.title)}</strong><br>${esc(b.authors)}
+      <div class="mute">${esc([b.location, b.bookcase && "Bookcase "+b.bookcase, b.shelf && "Shelf "+b.shelf].filter(Boolean).join(" · "))}</div>
+      ${l ? `<div class="${isLate(l)?"late":"mute"}">Out to ${esc(l.borrower)} since ${esc(l.borrowed_on)}${l.due_on?", due "+esc(l.due_on):""}</div>` : ""}
+      <div class="row"><button data-act="${l?"return":"lend"}" data-id="${b.id}">${l?"Return":"Check out"}</button><button data-act="edit" data-id="${b.id}">Edit</button></div></div></div>`;
+  }).join("");
+}
+
+// ----- Book lookup -----
+async function getJSON(url){ const r = await fetch(url); if(!r.ok) throw new Error(r.status); return r.json(); }
+const fromOL = (d, isbn) => ({ isbn: isbn || d.isbn?.[0] || "", title:d.title, authors:(d.author_name||[]).join(", "),
+  publisher:d.publisher?.[0]||"", year:String(d.first_publish_year||""),
+  cover_url:d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : "" });
+const fields = "title,author_name,publisher,first_publish_year,cover_i,isbn";
+
+async function lookupISBN(isbn){
+  try {
+    const d = (await getJSON(`https://openlibrary.org/search.json?isbn=${isbn}&fields=${fields}&limit=1`)).docs[0];
+    if(d) return fromOL(d, isbn);
+  } catch(e){}
+  try {
+    const v = (await getJSON(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`)).items?.[0].volumeInfo;
+    if(v) return { isbn, title:v.title, authors:(v.authors||[]).join(", "), publisher:v.publisher||"",
+      year:(v.publishedDate||"").slice(0,4), cover_url:(v.imageLinks?.thumbnail||"").replace("http:","https:") };
+  } catch(e){}
+  return null;
+}
+
+async function insert(book){
+  check(await db.from("library_books").insert({...book, ...shelfInfo()}));
+  say("Added: "+book.title); await load();
+}
+
+async function addISBN(raw){
+  const isbn = raw.replace(/[^0-9Xx]/g,"").toUpperCase();
+  if(!/^(\d{9}[\dX]|97[89]\d{10})$/.test(isbn)) return say("That isn't an ISBN. Check the number.");
+  if(busy) return; busy = true;
+  try {
+    if(books.some(b=>b.isbn===isbn) && !confirm("You already have this ISBN. Add another copy?")) return;
+    say("Looking up "+isbn+"…");
+    const book = await lookupISBN(isbn);
+    if(book) await insert(book);
+    else { say("Not found. Enter the details."); openBook({isbn, ...shelfInfo()}); }
+  } finally { busy = false; }
+}
+
+// ----- Camera -----
+async function stopCamera(){
+  if(!scanner) return;
+  const s = scanner; scanner = null;
+  try { await s.stop(); s.clear(); } catch(e){}
+  $("#scan").textContent = "Start camera";
+}
+$("#scan").onclick = async () => {
+  if(scanner) return stopCamera();
+  scanner = new Html5Qrcode("reader", {formatsToSupport:[Html5QrcodeSupportedFormats.EAN_13]});
+  try {
+    await scanner.start({facingMode:"environment"}, {fps:10, qrbox:{width:260,height:130}}, code => {
+      // ignore non-book barcodes and repeat reads of the book still in view
+      if(!/^97[89]/.test(code) || busy || $("#dlg").open) return;
+      const now = Date.now(), repeat = code===lastCode && now-lastAt < 5000;
+      lastCode = code; lastAt = now;
+      if(!repeat){ navigator.vibrate?.(80); addISBN(code); }
+    });
+    $("#scan").textContent = "Stop camera";
+  } catch(e){ scanner = null; say("Camera unavailable. Allow camera access, or type the ISBN."); }
+};
+
+// ----- Forms -----
+function openBook(b){
+  editing = b.id ? b : null;
+  const f = $("#bookForm"); f.reset();
+  for(const el of f.elements) if(el.name && b[el.name] != null) el.value = b[el.name];
+  f.dataset.cover = b.cover_url || "";
+  $("#del").hidden = !editing;
+  $("#dlg").showModal();
+}
+$("#bookForm").onsubmit = async e => {
+  e.preventDefault();
+  const row = Object.fromEntries(new FormData(e.target));
+  if(editing) check(await db.from("library_books").update(row).eq("id", editing.id));
+  else check(await db.from("library_books").insert({...row, cover_url:e.target.dataset.cover}));
+  $("#dlg").close(); say("Saved"); load();
+};
+$("#del").onclick = async () => {
+  if(!confirm("Delete this book and its loan history?")) return;
+  check(await db.from("library_books").delete().eq("id", editing.id)); $("#dlg").close(); load();
+};
+$("#cancel").onclick = () => $("#dlg").close();
+$("#loanCancel").onclick = () => $("#loanDlg").close();
+$("#loanForm").onsubmit = async e => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  check(await db.from("library_loans").insert({book_id:lending.id, borrower:f.get("borrower").trim(), borrowed_on:today(), due_on:f.get("due_on")||null}));
+  $("#loanDlg").close(); say("Checked out"); load();
+};
+$("#list").onclick = async e => {
+  const {act,id} = e.target.dataset; if(!act) return;
+  const b = books.find(x=>x.id===id);
+  if(act==="edit") openBook(b);
+  if(act==="lend"){ lending=b; $("#loanForm").reset(); $("#loanTitle").textContent=b.title; $("#loanDlg").showModal(); }
+  if(act==="return"){ check(await db.from("library_loans").update({returned_on:today()}).eq("id", openLoan(b).id)); say("Returned"); load(); }
+};
+$("#isbnForm").onsubmit = e => { e.preventDefault(); addISBN($("#isbn").value); $("#isbn").value=""; };
+$("#searchForm").onsubmit = async e => {
+  e.preventDefault(); const q=$("#title").value.trim(); if(!q) return;
+  $("#results").textContent = "Searching…";
+  try {
+    const docs = (await getJSON(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&fields=${fields}&limit=6`)).docs;
+    const found = docs.map(d => ({...fromOL(d), isbn:"", publisher:""}));  // edition unknown
+    $("#results").innerHTML = found.length ? "" : "No matches.";
+    for(const b of found){
+      const btn = document.createElement("button"); btn.className="card"; btn.style.width="100%";
+      btn.textContent = `${b.title} · ${b.authors} ${b.year}`;
+      btn.onclick = async () => { await insert(b); $("#results").innerHTML=""; $("#title").value=""; };
+      $("#results").append(btn);
+    }
+  } catch(err){ $("#results").textContent = "Search failed. Try again."; }
+};
+$("#manual").onclick = () => openBook(shelfInfo());
+
+$("#export").onclick = () => {
+  const cols = ["title","authors","isbn","publisher","year","location","bookcase","shelf","notes"];
+  const cell = v => { v = String(v ?? ""); if(/^[=+\-@]/.test(v)) v = "'"+v; return `"${v.replace(/"/g,'""')}"`; };
+  const rows = [[...cols,"borrower","due_on"], ...books.map(b => [...cols.map(c=>b[c]), openLoan(b)?.borrower, openLoan(b)?.due_on])];
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([rows.map(r=>r.map(cell).join(",")).join("\n")], {type:"text/csv"}));
+  a.download = "library.csv"; a.click();
+};
+
+["#q","#fLoc","#fStatus"].forEach(s => $(s).oninput = render);
+function tab(add){ $("#add").hidden=!add; $("#find").hidden=add; $("#tabAdd").classList.toggle("on",add); $("#tabFind").classList.toggle("on",!add); if(!add) stopCamera(); }
+$("#tabAdd").onclick = () => tab(true);
+$("#tabFind").onclick = () => tab(false);
+
+// ----- Sign in -----
+$("#login").onsubmit = async e => { e.preventDefault(); check(await db.auth.signInWithPassword({email:$("#email").value, password:$("#password").value})); e.target.reset(); };
+$("#signout").onclick = () => db.auth.signOut({scope:"local"});
+db.auth.onAuthStateChange((event, session) => {
+  $("#login").hidden = !!session; $("#app").hidden = !session;
+  if(!session){ books=[]; stopCamera(); }
+  else if(event==="SIGNED_IN" || event==="INITIAL_SESSION") setTimeout(load, 0);
+});
+</script>
+</body>
+</html>
