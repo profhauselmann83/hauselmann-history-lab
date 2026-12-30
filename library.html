@@ -42,13 +42,16 @@ dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border
   <nav><button id="tabFind" class="on">Find</button><button id="tabAdd">Add books</button></nav>
 
   <section id="find">
-    <input id="q" type="search" placeholder="Search title, author, ISBN, borrower, notes">
+    <input id="q" type="search" placeholder="Search title, author, subject, ISBN, borrower, notes">
     <div class="row">
       <select id="fLoc" aria-label="Location"><option value="">All locations</option><option>Home office</option><option>Work office</option></select>
       <select id="fStatus" aria-label="Status"><option value="">All books</option><option value="in">On the shelf</option><option value="out">Checked out</option><option value="late">Overdue</option></select>
     </div>
     <p class="mute" id="count"></p>
     <div id="list"></div>
+    <label>Students can search<select id="pub"><option>Home office</option><option>Work office</option><option value="none">Nothing</option></select></label>
+    <p class="mute"><a href="catalog.html">Open the student search page</a></p>
+    <div class="row"><button id="fill">Add missing subjects</button></div>
     <div class="row"><button id="export">Export CSV</button><button id="signout">Sign out</button></div>
   </section>
 
@@ -78,6 +81,7 @@ dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border
     <label>Publisher<input name="publisher"></label>
     <label>Location<select name="location"><option>Home office</option><option>Work office</option></select></label>
     <div class="row"><label>Bookcase<input name="bookcase"></label><label>Shelf<input name="shelf"></label></div>
+    <label>Subjects and tags (separate with commas)<textarea name="subjects" rows="2"></textarea></label>
     <label>Notes<textarea name="notes" rows="2"></textarea></label>
     <div class="row"><button class="primary">Save</button><button type="button" id="cancel">Cancel</button><button type="button" id="del">Delete</button></div>
   </form>
@@ -116,6 +120,8 @@ async function load(){
   do { page = check(await db.from("library_books").select("*, loans:library_loans(*)").order("title").order("id").range(from, from+999));
        all = all.concat(page); from += 1000; } while(page.length === 1000);
   books = all; render();
+  const me = check(await db.from("library_owners").select("public_location").maybeSingle());
+  if(me) $("#pub").value = me.public_location;
 }
 
 function render(){
@@ -124,7 +130,7 @@ function render(){
     const l = openLoan(b);
     return (!loc || b.location===loc)
       && (!st || (st==="in" && !l) || (st==="out" && l) || (st==="late" && isLate(l)))
-      && (!q || [b.title,b.authors,b.isbn,b.notes,l?.borrower].join(" ").toLowerCase().includes(q));
+      && (!q || [b.title,b.authors,b.subjects,b.isbn,b.notes,l?.borrower].join(" ").toLowerCase().includes(q));
   });
   $("#count").textContent = `${shown.length} of ${books.length} books`;
   $("#list").innerHTML = shown.map(b => {
@@ -140,9 +146,10 @@ function render(){
 // ----- Book lookup -----
 async function getJSON(url){ const r = await fetch(url); if(!r.ok) throw new Error(r.status); return r.json(); }
 const fromOL = (d, isbn) => ({ isbn: isbn || d.isbn?.[0] || "", title:d.title, authors:(d.author_name||[]).join(", "),
-  publisher:d.publisher?.[0]||"", year:String(d.first_publish_year||""),
+  publisher:d.publisher?.[0]||"", subjects:tags(d.subject), year:String(d.first_publish_year||""),
   cover_url:d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : "" });
-const fields = "title,author_name,publisher,first_publish_year,cover_i,isbn";
+const fields = "title,author_name,publisher,first_publish_year,cover_i,isbn,subject";
+const tags = a => (a||[]).slice(0,8).join(", ");
 
 async function lookupISBN(isbn){
   try {
@@ -151,7 +158,7 @@ async function lookupISBN(isbn){
   } catch(e){}
   try {
     const v = (await getJSON(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`)).items?.[0].volumeInfo;
-    if(v) return { isbn, title:v.title, authors:(v.authors||[]).join(", "), publisher:v.publisher||"",
+    if(v) return { isbn, title:v.title, authors:(v.authors||[]).join(", "), publisher:v.publisher||"", subjects:tags(v.categories),
       year:(v.publishedDate||"").slice(0,4), cover_url:(v.imageLinks?.thumbnail||"").replace("http:","https:") };
   } catch(e){}
   return null;
@@ -250,8 +257,26 @@ $("#searchForm").onsubmit = async e => {
 };
 $("#manual").onclick = () => openBook(shelfInfo());
 
+$("#pub").onchange = async e => {
+  const {data:{user}} = await db.auth.getUser();
+  check(await db.from("library_owners").update({public_location:e.target.value}).eq("user_id", user.id));
+  say("Student search updated");
+};
+$("#fill").onclick = async e => {
+  const todo = books.filter(b => b.isbn && !b.subjects);
+  e.target.disabled = true; let n = 0;
+  try {
+    for(const [i,b] of todo.entries()){
+      say(`Looking up ${i+1} of ${todo.length}…`);
+      const subjects = (await lookupISBN(b.isbn))?.subjects;
+      if(subjects){ check(await db.from("library_books").update({subjects}).eq("id", b.id)); n++; }
+    }
+    say(`Added subjects to ${n} of ${todo.length} books`); await load();
+  } finally { e.target.disabled = false; }
+};
+
 $("#export").onclick = () => {
-  const cols = ["title","authors","isbn","publisher","year","location","bookcase","shelf","notes"];
+  const cols = ["title","authors","subjects","isbn","publisher","year","location","bookcase","shelf","notes"];
   const cell = v => { v = String(v ?? ""); if(/^[=+\-@]/.test(v)) v = "'"+v; return `"${v.replace(/"/g,'""')}"`; };
   const rows = [[...cols,"borrower","due_on"], ...books.map(b => [...cols.map(c=>b[c]), openLoan(b)?.borrower, openLoan(b)?.due_on])];
   const a = document.createElement("a");

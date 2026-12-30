@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prof. Hauselmann's Library</title>
+<style>
+:root{--bg:#f7f4ee;--card:#fff;--ink:#24201b;--mute:#6d655a;--line:#ddd5c8;--accent:#7a3b2e}
+@media(prefers-color-scheme:dark){:root{--bg:#191715;--card:#24211e;--ink:#eee8df;--mute:#a89f92;--line:#3b362f;--accent:#d98b73}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:680px;margin:auto;padding:16px}
+h1{font:600 1.6rem Georgia,serif;margin:4px 0 12px}
+input,select,textarea,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%}
+button{cursor:pointer;width:auto}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
+label{display:block;font-size:.85rem;color:var(--mute);margin-top:8px}
+.row{display:flex;gap:8px;margin:8px 0;align-items:flex-end}.row>*{flex:1}.row>button{flex:0 0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0;display:flex;gap:12px}
+.card img{width:52px;height:78px;object-fit:cover;border-radius:4px}
+.card div{flex:1;min-width:0;overflow-wrap:anywhere}
+.mute{color:var(--mute);font-size:.88rem}.late{color:var(--accent);font-weight:700}
+nav{display:flex;gap:8px;margin-bottom:12px}nav button{flex:1}nav .on{border-color:var(--accent);font-weight:700}
+dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;width:min(94vw,520px)}
+#msg{position:sticky;top:0;background:var(--accent);color:var(--bg);padding:8px 12px;border-radius:8px;z-index:2}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Prof. Hauselmann's Library</h1>
+<p>Search by title, author or topic. To borrow a book, ask Prof. Hauselmann.</p>
+<input id="q" type="search" placeholder="Try a topic or author" aria-label="Search books">
+<p class="mute" id="count" role="status">Loading…</p>
+<div id="list"></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://bqrluqymscucvbiaaeai.supabase.co";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJxcmx1cXltc2N1Y3ZiaWFhZWFpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg2Njg4MTMsImV4cCI6MjA4NDI0NDgxM30.AVOjnQe_TDoWydE2wDP1_YftU1lBkYxcPuyQeZb8Nfs";   // public anon key
+const $ = s => document.querySelector(s);
+// no sign-in here, and leave any session on the rest of the site alone
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth:{persistSession:false, autoRefreshToken:false, detectSessionInUrl:false}});
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let books = [];
+function render(){
+  const words = $("#q").value.toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = books.filter(b => { const t = [b.title,b.authors,b.subjects].join(" ").toLowerCase(); return words.every(w => t.includes(w)); });
+  $("#count").textContent = `${shown.length} of ${books.length} books`;
+  $("#list").innerHTML = shown.map(b => `<div class="card">${b.cover_url?.startsWith("https://") ? `<img src="${esc(b.cover_url)}" alt="" loading="lazy">` : ""}
+    <div><strong>${esc(b.title)}</strong><br>${esc(b.authors)} <span class="mute">${esc(b.year)}</span>
+    <div class="mute">${esc(b.subjects)}</div>
+    <div class="${b.available?"mute":"late"}">${b.available?"Available":"Checked out"}</div></div></div>`).join("");
+}
+async function load(){
+  let all = [], from = 0, data, error;
+  do {
+    ({data, error} = await db.rpc("library_catalog").range(from, from+999));
+    if(error) return $("#count").textContent = "The library can't be loaded right now. Please try again later.";
+    all = all.concat(data); from += 1000;
+  } while(data.length === 1000);
+  books = all; render();
+}
+$("#q").oninput = render;
+load();
+</script>
+</body>
+</html>
