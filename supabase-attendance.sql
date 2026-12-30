@@ -41,6 +41,7 @@ create table att_sessions (
   late_at    timestamptz not null,
   closes_at  timestamptz not null,
   password   text not null,
+  secret     text not null default gen_random_uuid()::text,  -- drives the changing QR code
   unique (course_id, class_date)
 );
 
@@ -61,6 +62,13 @@ create table att_attempts (               -- failed tries, to stop password gues
   at         timestamptz not null default now()
 );
 
+create table att_passes (                 -- phones that scanned a fresh code
+  session_id uuid not null references att_sessions(id) on delete cascade,
+  device_id  text not null,
+  expires_at timestamptz not null,
+  primary key (session_id, device_id)
+);
+
 create function att_is_teacher() returns boolean
 language sql stable security definer set search_path = public as
 $$ select exists (select 1 from att_teachers where user_id = auth.uid()) $$;
@@ -72,6 +80,7 @@ alter table att_students enable row level security;
 alter table att_sessions enable row level security;
 alter table att_records  enable row level security;
 alter table att_attempts enable row level security;
+alter table att_passes   enable row level security;
 
 create policy teacher_all on att_courses  for all to authenticated using (att_is_teacher()) with check (att_is_teacher());
 create policy teacher_all on att_students for all to authenticated using (att_is_teacher()) with check (att_is_teacher());
@@ -101,21 +110,44 @@ begin
   return s;
 end $$;
 
--- What a student's phone may learn before checking in.
-create function att_session_info(p_session uuid) returns jsonb
-language sql stable security definer set search_path = public as $$
-  select coalesce(
-    (select jsonb_build_object('course', c.name,
-       'state', case when now() < s.opens_at then 'early'
-                     when now() > s.closes_at then 'closed' else 'open' end,
-       -- courses a student can pick: only those with check-in open right now
-       'choices', case when now() between s.opens_at and s.closes_at then
-          (select jsonb_agg(jsonb_build_object('id', o.id, 'course', oc.name) order by oc.name)
-             from att_sessions o join att_courses oc on oc.id = o.course_id
-            where now() between o.opens_at and o.closes_at) end)
-     from att_sessions s join att_courses c on c.id = s.course_id where s.id = p_session),
-    jsonb_build_object('state','missing'))
+-- The QR code for one 30-second step.
+create function att_code(secret text, step bigint) returns text language sql immutable as
+$$ select substr(encode(sha256(convert_to(secret || ':' || step, 'UTF8')), 'hex'), 1, 10) $$;
+
+-- Your screen asks this for the code to display.
+create function att_qr(p_session uuid) returns jsonb
+language sql volatile security invoker set search_path = public as $$
+  select jsonb_build_object(
+    'code', att_code(secret, floor(extract(epoch from clock_timestamp()) / 30)::bigint),
+    'seconds_left', 30 - mod(floor(extract(epoch from clock_timestamp()))::bigint, 30))
+  from att_sessions where id = p_session
 $$;
+
+-- A phone presents the scanned code. A fresh one earns that phone 5 minutes to fill in the form.
+create function att_scan(p_session uuid, p_code text, p_device text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  s att_sessions; v_step bigint := floor(extract(epoch from now()) / 30)::bigint;
+  v_dev text := left(coalesce(p_device,''), 64);
+begin
+  select * into s from att_sessions where id = p_session;
+  if not found then return jsonb_build_object('state','missing'); end if;
+  if now() < s.opens_at then return jsonb_build_object('state','early'); end if;
+  if now() > s.closes_at then return jsonb_build_object('state','closed'); end if;
+
+  -- accept the code on screen now, or the one just before it
+  if length(v_dev) >= 8 and p_code in (att_code(s.secret, v_step), att_code(s.secret, v_step - 1)) then
+    insert into att_passes values (s.id, v_dev, now() + interval '5 minutes')
+    on conflict (session_id, device_id) do update set expires_at = excluded.expires_at;
+  elsif not exists (select 1 from att_passes where session_id = s.id and device_id = v_dev and expires_at > now()) then
+    return jsonb_build_object('state','stale');
+  end if;
+
+  return jsonb_build_object('state','open', 'choices',
+    (select jsonb_agg(jsonb_build_object('id', o.id, 'course', c.name) order by c.name)
+       from att_sessions o join att_courses c on c.id = o.course_id
+      where now() between o.opens_at and o.closes_at));
+end $$;
 
 -- The only way a student can write anything. Every rule is enforced here, on the server.
 create function att_check_in(p_session uuid, p_first_name text, p_last_name text, p_password text, p_device text)
@@ -131,6 +163,10 @@ begin
   end if;
   if length(v_dev) < 8 then
     return jsonb_build_object('ok', false, 'message', 'Please reload the page and try again.');
+  end if;
+
+  if not exists (select 1 from att_passes where session_id = s.id and device_id = v_dev and expires_at > now()) then
+    return jsonb_build_object('ok', false, 'message', 'Scan the code on screen in your classroom again, and pick that class.');
   end if;
 
   -- one request at a time per session, so the limits below can't be raced
@@ -164,7 +200,9 @@ end $$;
 
 revoke execute on function att_open_session(uuid,text,time,time) from public, anon;
 grant  execute on function att_open_session(uuid,text,time,time) to authenticated;
-grant  execute on function att_session_info(uuid) to anon, authenticated;
+revoke execute on function att_qr(uuid) from public, anon;
+grant  execute on function att_qr(uuid) to authenticated;
+grant  execute on function att_scan(uuid,text,text) to anon, authenticated;
 grant  execute on function att_check_in(uuid,text,text,text,text) to anon, authenticated;
 
 -- LAST STEP: put your sign-in email between the quotes before running.

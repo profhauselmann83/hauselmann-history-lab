@@ -68,7 +68,7 @@
       <div id="projector" hidden>
         <h2 id="pTitle"></h2>
         <div id="qr"></div>
-        <p>Scan, then enter today's password.</p>
+        <p>Scan, then enter today's password. New code in <span id="secs"></span> s.</p>
         <p class="bigpw" id="pPw" hidden></p>
         <p><button class="alt" id="pwBtn">Show password</button> <button class="alt" id="fsBtn">Full screen</button></p>
         <p><a id="pLink" target="_blank">Open student page</a></p>
@@ -100,7 +100,7 @@ const $ = id => document.getElementById(id);
 // Own storage key, so signing in here doesn't disturb logins on your other course pages.
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {auth:{storageKey:"att-teacher"}});
 const DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
-let courses = [], editing = null, session = null, timer = null;
+let courses = [], editing = null, session = null, timer = null, qrTimer = null;
 
 const course = () => courses.find(c => c.id === $("course").value);
 const today = () => new Date().toLocaleDateString("en-CA", {timeZone: course()?.tz || "America/Los_Angeles"});
@@ -164,15 +164,34 @@ async function showCourse(){
 }
 
 function showQR(){
+  clearTimeout(qrTimer);
   $("projector").hidden = !session; $("pPw").hidden = true; $("pwBtn").textContent = "Show password";
   if(!session) return;
-  const url = new URL("checkin.html?s=" + session.id, location.href).href;
-  $("qr").replaceChildren();
-  new QRCode($("qr"), {text: url, width: 320, height: 320});
   const fmt = t => new Date(t).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
   $("pTitle").textContent = `${course().name} · open ${fmt(session.opens_at)}–${fmt(session.closes_at)}`;
   $("pPw").textContent = session.password;
+  rotate(session.id);
+}
+// Draw the current code, count down, then fetch the next one.
+async function rotate(id){
+  const {data, error} = await db.rpc("att_qr", {p_session: id});
+  if(session?.id !== id) return;
+  clearTimeout(qrTimer);
+  if(error || !data){
+    $("qr").textContent = "Reconnecting…";
+    qrTimer = setTimeout(() => rotate(id), 3000); return;
+  }
+  const url = new URL(`checkin.html?s=${id}&c=${data.code}`, location.href).href;
+  $("qr").replaceChildren();
+  new QRCode($("qr"), {text: url, width: 320, height: 320});
   $("pLink").href = url;
+  let left = data.seconds_left;
+  const tick = () => {
+    if(left <= 0) return rotate(id);
+    $("secs").textContent = left--;
+    qrTimer = setTimeout(tick, 1000);
+  };
+  tick();
 }
 $("pwBtn").onclick = () => { $("pPw").hidden = !$("pPw").hidden; $("pwBtn").textContent = $("pPw").hidden ? "Show password" : "Hide password"; };
 $("fsBtn").onclick = () => $("projector").requestFullscreen();
