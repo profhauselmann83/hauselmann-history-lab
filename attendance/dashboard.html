@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attendance — dashboard</title>
+<style>
+  body{font:16px/1.4 system-ui,sans-serif;margin:0;padding:20px;background:#f5f3ee;color:#222}
+  main{max-width:900px;margin:auto}
+  section{background:#fff;border:1px solid #ddd;border-radius:10px;padding:16px;margin-bottom:16px}
+  h1{font-size:1.4rem}h2{font-size:1.1rem;margin:0 0 4px}
+  a{color:#1f4e79}
+  input{font:inherit;width:4em;padding:4px}
+  .rate{font-size:2rem;font-weight:700}
+  .bar{display:grid;grid-template-columns:7em 1fr 6em;gap:8px;align-items:center;margin:3px 0}
+  .track{background:#eee;border-radius:4px;height:12px}.fill{background:#1f4e79;border-radius:4px;height:12px}
+  summary{cursor:pointer;margin-top:12px}
+  .scroll{overflow-x:auto}
+  table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:5px;border-bottom:1px solid #eee}
+  tr.flag{background:#fdecea}
+</style>
+</head>
+<body>
+<main>
+  <h1>Attendance dashboard</h1>
+  <p><a href="teacher.html">Instructor page</a> · Highlight students with
+     <input id="limit" type="number" min="1" value="3"> or more absences</p>
+  <p id="note">Loading…</p>
+  <div id="courses"></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+// Same storage key as the instructor page, so one sign-in covers both.
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {auth:{storageKey:"att-teacher"}});
+let data = [];
+
+async function run(query){
+  const {data, error} = await query;
+  if(error) throw error;
+  return data;
+}
+async function all(make){
+  let out = [];
+  for(let from = 0;; from += 1000){
+    const rows = await run(make().range(from, from + 999));
+    out = out.concat(rows);
+    if(rows.length < 1000) return out;
+  }
+}
+function el(tag, text, cls){
+  const e = document.createElement(tag);
+  if(text !== undefined) e.textContent = text;
+  if(cls) e.className = cls;
+  return e;
+}
+const pct = (here, total) => total ? Math.round(100 * here / total) + "%" : "—";
+const isHere = m => m === "present" || m === "late";
+
+async function loadCourse(course){
+  const students = await all(() => db.from("att_students").select("*").eq("course_id", course.id).eq("active", true).order("last_name").order("first_name").order("id"));
+  const sessions = await all(() => db.from("att_sessions").select("id,class_date,closes_at").eq("course_id", course.id).order("class_date"));
+  const recs = await all(() => db.from("att_records").select("session_id,student_ref,status,att_sessions!inner(course_id)")
+    .eq("att_sessions.course_id", course.id).order("session_id").order("student_ref"));
+  const by = Object.fromEntries(recs.map(r => [r.session_id + r.student_ref, r.status]));
+  // Only finished classes count, so an open check-in doesn't look like a room full of absences.
+  const done = sessions.filter(s => new Date(s.closes_at) < new Date());
+  const mark = (s, st) => by[s.id + st.id] || "absent";
+
+  const rows = students.map(st => {
+    const t = {present:0, late:0, absent:0, excused:0};
+    done.forEach(s => t[mark(s, st)]++);
+    return {st, t};
+  });
+  const days = done.map(s => {
+    const marks = students.map(st => mark(s, st));
+    const here = marks.filter(isHere).length;
+    return {date: s.class_date, here, total: here + marks.filter(m => m === "absent").length};
+  });
+  return {course, students, rows, days};
+}
+
+function render(){
+  const limit = +$("limit").value || 3;
+  const open = new Set([...document.querySelectorAll("details[open]")].map(d => d.dataset.id));
+  $("courses").replaceChildren(...data.map(({course, students, rows, days}) => {
+    const box = el("section");
+    const here = days.reduce((n, d) => n + d.here, 0), total = days.reduce((n, d) => n + d.total, 0);
+    const flagged = rows.filter(r => r.t.absent >= limit).length;
+    box.append(el("h2", course.name + (course.term ? " — " + course.term : "")),
+      el("div", pct(here, total), "rate"),
+      el("div", `${students.length} students · ${days.length} class days · ${flagged} with ${limit}+ absences`));
+
+    days.slice(-8).forEach(d => {
+      const bar = el("div", undefined, "bar"), track = el("div", undefined, "track"), fill = el("div", undefined, "fill");
+      fill.style.width = d.total ? 100 * d.here / d.total + "%" : "0";
+      track.append(fill);
+      bar.append(el("span", d.date), track, el("span", `${d.here} of ${d.total}`));
+      box.append(bar);
+    });
+
+    const det = el("details"), table = el("table"), head = el("tr"), wrap = el("div", undefined, "scroll");
+    det.dataset.id = course.id; det.open = open.has(course.id);
+    ["Student","Present","Late","Absent","Excused","Rate"].forEach(h => head.append(el("th", h)));
+    table.append(head);
+    // most absences first
+    [...rows].sort((a,b) => b.t.absent - a.t.absent).forEach(({st, t}) => {
+      const tr = el("tr", undefined, t.absent >= limit ? "flag" : "");
+      const name = `${st.last_name}, ${st.first_name}` + (st.preferred_name ? ` (${st.preferred_name})` : "");
+      [name, t.present, t.late, t.absent, t.excused, pct(t.present + t.late, t.present + t.late + t.absent)]
+        .forEach(v => tr.append(el("td", v)));
+      table.append(tr);
+    });
+    wrap.append(table);
+    det.append(el("summary", "Students"), wrap); box.append(det);
+    return box;
+  }));
+}
+
+async function start(){
+  try{
+    const {data:{session}} = await db.auth.getSession();
+    if(!session || !await run(db.rpc("att_is_teacher"))){
+      $("note").textContent = "Sign in on the instructor page first, then come back."; return;
+    }
+    const courses = await run(db.from("att_courses").select("*").eq("archived", false).order("name"));
+    data = await Promise.all(courses.map(loadCourse));
+    $("note").textContent = courses.length
+      ? "Counts finished class days. Excused absences don't lower a rate." : "No courses yet. Add one on the instructor page.";
+    render();
+  }catch(e){ $("note").textContent = "Couldn't load: " + e.message; }
+}
+$("limit").oninput = render;
+start();
+</script>
+</body>
+</html>
