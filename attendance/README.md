@@ -6,7 +6,8 @@
 2. Open https://profhauselmann.org/attendance/teacher.html, sign in, add a course, paste its roster.
 
 ## Each class
-Pick the course, type a password, click **Open check-in**, then **Full screen**.
+Pick the course. A random password is filled in (or type your own). Tick **Show password** to copy it,
+click **Open check-in**, then **Full screen**.
 The password is never displayed with the QR code; say it aloud or write it on the board. Watch the roll fill in; fix any exceptions by hand.
 The QR code changes every 30 seconds, so keep this page on screen; printouts and screenshots won't work.
 A phone that scans a fresh code has 5 minutes to finish the form.
