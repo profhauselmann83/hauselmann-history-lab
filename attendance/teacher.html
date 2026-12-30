@@ -228,7 +228,7 @@ async function loadRoll(){
       drop.blur(); loadRoll();
     };
     const a = el("td"), b = el("td"); a.append(sel); b.append(drop);
-    tr.append(el("td", `${st.last_name}, ${st.first_name}`), a, b);
+    tr.append(el("td", `${st.last_name}, ${st.first_name}` + (st.preferred_name ? ` (${st.preferred_name})` : "")), a, b);
     return tr;
   }));
   const here = students.filter(st => ["present","late"].includes(by[st.id]?.status)).length;
@@ -258,10 +258,10 @@ $("csvBtn").onclick = async () => {
   const by = Object.fromEntries(recs.map(r => [r.session_id + r.student_ref, r.status]));
   // No record counts as absent once check-in has closed. Dropped students get blanks instead.
   const cell = (s, st) => by[s.id + st.id] || (st.active && new Date(s.closes_at) < new Date() ? "absent" : "");
-  const rows = [["Last","First","Enrolled", ...sessions.map(s => s.class_date), "Present","Late","Absent","Excused"]];
+  const rows = [["Last","First","Preferred","Enrolled", ...sessions.map(s => s.class_date), "Present","Late","Absent","Excused"]];
   for(const st of students){
     const marks = sessions.map(s => cell(s, st));
-    rows.push([st.last_name, st.first_name, st.active ? "yes" : "dropped", ...marks,
+    rows.push([st.last_name, st.first_name, st.preferred_name, st.active ? "yes" : "dropped", ...marks,
       ...["present","late","absent","excused"].map(k => marks.filter(m => m === k).length)]);
   }
   const q = v => { v = String(v); if(/^[=+\-@]/.test(v)) v = "'" + v; return `"${v.replace(/"/g,'""')}"`; };
