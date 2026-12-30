@@ -28,6 +28,7 @@ create table att_students (
   course_id  uuid not null references att_courses(id) on delete cascade,
   last_name  text not null,
   first_name text not null,
+  preferred_name text not null default '',  -- set by the student
   active     boolean not null default true,        -- false = dropped
   name_key   text generated always as (att_norm(first_name) || '|' || att_norm(last_name)) stored,
   unique (course_id, name_key)
@@ -150,12 +151,13 @@ begin
 end $$;
 
 -- The only way a student can write anything. Every rule is enforced here, on the server.
-create function att_check_in(p_session uuid, p_first_name text, p_last_name text, p_password text, p_device text)
+create function att_check_in(p_session uuid, p_first_name text, p_last_name text, p_password text, p_device text, p_preferred text default '')
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare
   s att_sessions; st att_students; v_status text;
   v_key text := left(att_norm(p_first_name) || '|' || att_norm(p_last_name), 100);
   v_dev text := left(coalesce(p_device,''), 64);
+  v_pref text := left(trim(coalesce(p_preferred,'')), 40);
 begin
   select * into s from att_sessions where id = p_session;
   if not found or now() < s.opens_at or now() > s.closes_at then
@@ -185,6 +187,11 @@ begin
     return jsonb_build_object('ok', false, 'message', 'That didn''t match. Check your name, course, and today''s password.');
   end if;
 
+  if v_pref <> '' then
+    update att_students set preferred_name = v_pref where id = st.id;
+    st.preferred_name := v_pref;
+  end if;
+
   if exists (select 1 from att_records where session_id = s.id and student_ref = st.id) then
     return jsonb_build_object('ok', true, 'message', 'Your attendance is already recorded for today. Questions? See your instructor.');
   end if;
@@ -195,7 +202,7 @@ begin
   v_status := case when now() > s.late_at then 'late' else 'present' end;
   insert into att_records (session_id, student_ref, status, device_id) values (s.id, st.id, v_status, v_dev);
   return jsonb_build_object('ok', true, 'message',
-    'Thanks, ' || st.first_name || '. You are marked ' || v_status || '.');
+    'Thanks, ' || coalesce(nullif(st.preferred_name,''), st.first_name) || '. You are marked ' || v_status || '.');
 end $$;
 
 revoke execute on function att_open_session(uuid,text,time,time) from public, anon;
@@ -203,7 +210,7 @@ grant  execute on function att_open_session(uuid,text,time,time) to authenticate
 revoke execute on function att_qr(uuid) from public, anon;
 grant  execute on function att_qr(uuid) to authenticated;
 grant  execute on function att_scan(uuid,text,text) to anon, authenticated;
-grant  execute on function att_check_in(uuid,text,text,text,text) to anon, authenticated;
+grant  execute on function att_check_in(uuid,text,text,text,text,text) to anon, authenticated;
 
 -- LAST STEP: put your sign-in email between the quotes before running.
 insert into att_teachers

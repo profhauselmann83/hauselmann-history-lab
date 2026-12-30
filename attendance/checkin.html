@@ -20,10 +20,15 @@
 <main>
   <h1 id="title">Loading…</h1>
   <form id="form" hidden>
-    <label for="first">First name</label>
+    <p id="who" hidden><span id="whoText"></span> <a href="#" id="notMe">Not you?</a></p>
+    <div id="names">
+    <label for="first">First name (as on the class roster)</label>
     <input id="first" required autocomplete="given-name">
-    <label for="last">Last name</label>
+    <label for="last">Last name (as on the class roster)</label>
     <input id="last" required autocomplete="family-name">
+    <label for="pref">Preferred name (optional)</label>
+    <input id="pref" maxlength="40" autocomplete="nickname">
+    </div>
     <label for="course">Course</label>
     <select id="course" required></select>
     <label for="pw">Today's password</label>
@@ -49,6 +54,22 @@ function deviceId(){
   }catch(e){ return window._dev ||= fresh(); }
 }
 
+// After the first successful check-in, this phone remembers the student's names.
+function remember(){
+  let me = null;
+  try{ me = JSON.parse(localStorage.getItem("att_me")); }catch(e){}
+  if(!me) return;
+  $("first").value = me.first; $("last").value = me.last; $("pref").value = me.pref || "";
+  $("whoText").textContent = `Hi, ${me.pref || me.first}.`;
+  $("who").hidden = false; $("names").hidden = true;
+}
+$("notMe").onclick = e => {
+  e.preventDefault();
+  try{ localStorage.removeItem("att_me"); }catch(err){}
+  $("first").value = $("last").value = $("pref").value = "";
+  $("who").hidden = true; $("names").hidden = false; $("msg").textContent = "";
+};
+
 async function load(){
   if(!session){ $("title").textContent = "Scan the QR code shown in class."; return; }
   const {data, error} = await db.rpc("att_scan", {p_session: session, p_code: code, p_device: deviceId()});
@@ -57,6 +78,7 @@ async function load(){
     $("title").textContent = "Class check-in";
     $("course").replaceChildren(new Option("Choose your course", ""), ...data.choices.map(c => new Option(c.course, c.id)));
     $("form").hidden = false;
+    remember();
   }
   else $("title").textContent =
     data.state === "early" ? "Check-in isn't open yet. Scan again in a few minutes." :
@@ -68,11 +90,14 @@ $("form").addEventListener("submit", async e => {
   $("go").disabled = true; $("msg").textContent = "";
   const {data, error} = await db.rpc("att_check_in", {
     p_session: $("course").value, p_first_name: $("first").value, p_last_name: $("last").value,
-    p_password: $("pw").value, p_device: deviceId()});
+    p_password: $("pw").value, p_device: deviceId(), p_preferred: $("pref").value});
   const ok = !error && data.ok;
   $("msg").className = ok ? "ok" : "bad";
   $("msg").textContent = error ? "Couldn't connect. Try again." : data.message;
-  if(ok) $("form").hidden = true; else $("go").disabled = false;
+  if(ok){
+    $("form").hidden = true;
+    try{ localStorage.setItem("att_me", JSON.stringify({first: $("first").value.trim(), last: $("last").value.trim(), pref: $("pref").value.trim()})); }catch(err){}
+  }else{ $("go").disabled = false; $("names").hidden = false; }
 });
 load();
 </script>
