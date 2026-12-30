@@ -9,7 +9,7 @@
   main{max-width:420px;margin:auto}
   h1{font-size:1.4rem;margin:0 0 16px}
   label{display:block;margin:14px 0 4px;font-weight:600}
-  input,button{box-sizing:border-box;width:100%;font:inherit;padding:12px;border-radius:8px;border:1px solid #999}
+  input,select,button{box-sizing:border-box;width:100%;font:inherit;padding:12px;border-radius:8px;border:1px solid #999}
   button{margin-top:20px;background:#1f4e79;color:#fff;border:0;font-weight:600}
   button:disabled{opacity:.5}
   #msg{margin-top:18px;font-weight:600}
@@ -20,10 +20,12 @@
 <main>
   <h1 id="title">Loading…</h1>
   <form id="form" hidden>
-    <label for="sid">Student ID</label>
-    <input id="sid" required autocomplete="off" autocapitalize="characters">
+    <label for="first">First name</label>
+    <input id="first" required autocomplete="given-name">
     <label for="last">Last name</label>
     <input id="last" required autocomplete="family-name">
+    <label for="course">Course</label>
+    <select id="course" required></select>
     <label for="pw">Today's password</label>
     <input id="pw" required autocomplete="off" autocapitalize="none">
     <button id="go">Check in</button>
@@ -50,7 +52,11 @@ async function load(){
   if(!session){ $("title").textContent = "Scan the QR code shown in class."; return; }
   const {data, error} = await db.rpc("att_session_info", {p_session: session});
   if(error){ $("title").textContent = "Couldn't connect. Reload to try again."; return; }
-  if(data.state === "open"){ $("title").textContent = data.course; $("form").hidden = false; }
+  if(data.state === "open"){
+    $("title").textContent = "Class check-in";
+    $("course").replaceChildren(new Option("Choose your course", ""), ...data.choices.map(c => new Option(c.course, c.id)));
+    $("form").hidden = false;
+  }
   else $("title").textContent = data.state === "early" ? "Check-in isn't open yet. Reload in a few minutes."
                               : "This check-in is closed.";
 }
@@ -59,7 +65,7 @@ $("form").addEventListener("submit", async e => {
   e.preventDefault();
   $("go").disabled = true; $("msg").textContent = "";
   const {data, error} = await db.rpc("att_check_in", {
-    p_session: session, p_student_id: $("sid").value, p_last_name: $("last").value,
+    p_session: $("course").value, p_first_name: $("first").value, p_last_name: $("last").value,
     p_password: $("pw").value, p_device: deviceId()});
   const ok = !error && data.ok;
   $("msg").className = ok ? "ok" : "bad";

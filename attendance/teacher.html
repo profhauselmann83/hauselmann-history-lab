@@ -77,14 +77,14 @@
 
     <section>
       <h2>Roll for <input id="rollDate" type="date"> <span id="count"></span></h2>
-      <table><thead><tr><th>Student</th><th>ID</th><th>Status</th><th></th></tr></thead><tbody id="roll"></tbody></table>
+      <table><thead><tr><th>Student</th><th>Status</th><th></th></tr></thead><tbody id="roll"></tbody></table>
       <p><button id="csvBtn">Download term CSV</button></p>
     </section>
 
     <section>
       <h2>Roster</h2>
-      <p>One student per line: <code>ID, Last name, First name</code> (pasting three spreadsheet columns works too).
-         Re-pasting an ID updates that student.</p>
+      <p>One student per line: <code>Last name, First name</code> (pasting two spreadsheet columns works too).
+         Students must type their name as it appears here; capitals and accents don't matter.</p>
       <textarea id="rosterText"></textarea>
       <p><button id="rosterBtn">Add to roster</button></p>
     </section>
@@ -209,7 +209,7 @@ async function loadRoll(){
       drop.blur(); loadRoll();
     };
     const a = el("td"), b = el("td"); a.append(sel); b.append(drop);
-    tr.append(el("td", `${st.last_name}, ${st.first_name}`), el("td", st.student_id), a, b);
+    tr.append(el("td", `${st.last_name}, ${st.first_name}`), a, b);
     return tr;
   }));
   const here = students.filter(st => ["present","late"].includes(by[st.id]?.status)).length;
@@ -220,13 +220,13 @@ $("rollDate").onchange = loadRoll;
 $("rosterBtn").onclick = async () => {
   const rows = new Map(), bad = [];
   for(const line of $("rosterText").value.split("\n").map(l => l.trim()).filter(Boolean)){
-    const [id, last, first = ""] = line.split(line.includes("\t") ? "\t" : ",").map(x => x.trim());
-    if(!id || !last) bad.push(line);
-    else rows.set(id, {course_id: course().id, student_id: id, last_name: last, first_name: first, active: true});
+    const [last, first] = line.split(line.includes("\t") ? "\t" : ",").map(x => x.trim());
+    if(!last || !first) bad.push(line);
+    else rows.set((first + "|" + last).toLowerCase(), {course_id: course().id, last_name: last, first_name: first, active: true});
   }
   if(bad.length) return alert("Fix these lines first:\n" + bad.join("\n"));
   if(!rows.size) return;
-  await run(db.from("att_students").upsert([...rows.values()], {onConflict: "course_id,student_id"}));
+  await run(db.from("att_students").upsert([...rows.values()], {onConflict: "course_id,name_key"}));
   $("rosterText").value = ""; loadRoll();
 };
 
@@ -239,10 +239,10 @@ $("csvBtn").onclick = async () => {
   const by = Object.fromEntries(recs.map(r => [r.session_id + r.student_ref, r.status]));
   // No record counts as absent once check-in has closed. Dropped students get blanks instead.
   const cell = (s, st) => by[s.id + st.id] || (st.active && new Date(s.closes_at) < new Date() ? "absent" : "");
-  const rows = [["Student ID","Last","First","Enrolled", ...sessions.map(s => s.class_date), "Present","Late","Absent","Excused"]];
+  const rows = [["Last","First","Enrolled", ...sessions.map(s => s.class_date), "Present","Late","Absent","Excused"]];
   for(const st of students){
     const marks = sessions.map(s => cell(s, st));
-    rows.push([st.student_id, st.last_name, st.first_name, st.active ? "yes" : "dropped", ...marks,
+    rows.push([st.last_name, st.first_name, st.active ? "yes" : "dropped", ...marks,
       ...["present","late","absent","excused"].map(k => marks.filter(m => m === k).length)]);
   }
   const q = v => { v = String(v); if(/^[=+\-@]/.test(v)) v = "'" + v; return `"${v.replace(/"/g,'""')}"`; };
