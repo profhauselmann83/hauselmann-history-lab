@@ -17,14 +17,20 @@ create table att_courses (
   check (end_time > start_time)
 );
 
+-- Lets "José  Núñez" match "jose nunez": ignores capitals, accents, extra spaces and punctuation.
+create function att_norm(t text) returns text language sql immutable as $$
+  select regexp_replace(translate(lower(coalesce(t,'')), 'áàâäãéèêëíìîïóòôöõúùûüñçÁÀÂÄÃÉÈÊËÍÌÎÏÓÒÔÖÕÚÙÛÜÑÇ',
+                                  'aaaaaeeeeiiiiooooouuuuncaaaaaeeeeiiiiooooouuuunc'), '[^a-z0-9]', '', 'g')
+$$;
+
 create table att_students (
   id         uuid primary key default gen_random_uuid(),
   course_id  uuid not null references att_courses(id) on delete cascade,
-  student_id text not null,
   last_name  text not null,
-  first_name text not null default '',
+  first_name text not null,
   active     boolean not null default true,        -- false = dropped
-  unique (course_id, student_id)
+  name_key   text generated always as (att_norm(first_name) || '|' || att_norm(last_name)) stored,
+  unique (course_id, name_key)
 );
 
 create table att_sessions (
@@ -51,7 +57,7 @@ create unique index att_one_per_device on att_records (session_id, device_id) wh
 create table att_attempts (               -- failed tries, to stop password guessing
   session_id uuid not null references att_sessions(id) on delete cascade,
   device_id  text not null,
-  student_id text not null,
+  name_key   text not null,
   at         timestamptz not null default now()
 );
 
@@ -101,17 +107,22 @@ language sql stable security definer set search_path = public as $$
   select coalesce(
     (select jsonb_build_object('course', c.name,
        'state', case when now() < s.opens_at then 'early'
-                     when now() > s.closes_at then 'closed' else 'open' end)
+                     when now() > s.closes_at then 'closed' else 'open' end,
+       -- courses a student can pick: only those with check-in open right now
+       'choices', case when now() between s.opens_at and s.closes_at then
+          (select jsonb_agg(jsonb_build_object('id', o.id, 'course', oc.name) order by oc.name)
+             from att_sessions o join att_courses oc on oc.id = o.course_id
+            where now() between o.opens_at and o.closes_at) end)
      from att_sessions s join att_courses c on c.id = s.course_id where s.id = p_session),
     jsonb_build_object('state','missing'))
 $$;
 
 -- The only way a student can write anything. Every rule is enforced here, on the server.
-create function att_check_in(p_session uuid, p_student_id text, p_last_name text, p_password text, p_device text)
+create function att_check_in(p_session uuid, p_first_name text, p_last_name text, p_password text, p_device text)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare
   s att_sessions; st att_students; v_status text;
-  v_sid text := lower(trim(coalesce(p_student_id,'')));
+  v_key text := left(att_norm(p_first_name) || '|' || att_norm(p_last_name), 100);
   v_dev text := left(coalesce(p_device,''), 64);
 begin
   select * into s from att_sessions where id = p_session;
@@ -125,19 +136,17 @@ begin
   -- one request at a time per session, so the limits below can't be raced
   perform pg_advisory_xact_lock(hashtext(p_session::text));
 
-  if (select count(*) from att_attempts where session_id = s.id and (device_id = v_dev or student_id = v_sid)) >= 8
+  if (select count(*) from att_attempts where session_id = s.id and (device_id = v_dev or name_key = v_key)) >= 8
      or (select count(*) from att_attempts where session_id = s.id) >= 300 then
     return jsonb_build_object('ok', false, 'message', 'Too many failed tries. Please see your instructor.');
   end if;
 
   select * into st from att_students
-   where course_id = s.course_id and active
-     and lower(student_id) = v_sid
-     and lower(last_name) = lower(trim(coalesce(p_last_name,'')));
+   where course_id = s.course_id and active and name_key = v_key;
 
   if st.id is null or lower(trim(coalesce(p_password,''))) <> lower(s.password) then
-    insert into att_attempts (session_id, device_id, student_id) values (s.id, v_dev, v_sid);
-    return jsonb_build_object('ok', false, 'message', 'That didn''t match. Check your ID, last name, and today''s password.');
+    insert into att_attempts (session_id, device_id, name_key) values (s.id, v_dev, v_key);
+    return jsonb_build_object('ok', false, 'message', 'That didn''t match. Check your name, course, and today''s password.');
   end if;
 
   if exists (select 1 from att_records where session_id = s.id and student_ref = st.id) then
@@ -150,7 +159,7 @@ begin
   v_status := case when now() > s.late_at then 'late' else 'present' end;
   insert into att_records (session_id, student_ref, status, device_id) values (s.id, st.id, v_status, v_dev);
   return jsonb_build_object('ok', true, 'message',
-    'Thanks, ' || coalesce(nullif(st.first_name,''), st.last_name) || '. You are marked ' || v_status || '.');
+    'Thanks, ' || st.first_name || '. You are marked ' || v_status || '.');
 end $$;
 
 revoke execute on function att_open_session(uuid,text,time,time) from public, anon;

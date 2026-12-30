@@ -12,9 +12,9 @@ The same QR/password is for that course on that day only, and works only during 
 
 ## Before you rely on it
 - Test with your own phone and a fake student, at the live URL.
-- A student in the room can still text the QR link and password to an absent friend who knows
-  their own ID. The one-check-in-per-phone rule stops one phone signing in two people, but a
+- A student in the room can still text the QR link and password to an absent friend who only
+  has to type their name. The one-check-in-per-phone rule stops one phone signing in two people, but a
   private browsing window gets around it. Compare the "here" count with a head count now and then.
 - A student locked out after 8 failed tries can be marked by hand in the roll.
-- This stores names, student IDs and attendance in your Supabase project. Check that this is
+- This stores names and attendance in your Supabase project. Check that this is
   acceptable under district FERPA / data policy before loading a real roster.
