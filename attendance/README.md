@@ -11,6 +11,10 @@ The password is never displayed with the QR code; say it aloud or write it on th
 The QR code changes every 30 seconds, so keep this page on screen; printouts and screenshots won't work.
 A phone that scans a fresh code has 5 minutes to finish the form.
 
+## Dashboard
+`dashboard.html` shows every unarchived course. Students added partway through a term show as absent
+for earlier class days; set those to excused on the instructor page.
+
 ## Before you rely on it
 - Test with your own phone and a fake student, at the live URL.
 - A student in the room can still send a just-scanned link and the password to an absent friend,
