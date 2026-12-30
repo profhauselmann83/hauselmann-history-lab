@@ -55,14 +55,41 @@ const $ = s => document.querySelector(s);
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth:{persistSession:false, autoRefreshToken:false, detectSessionInUrl:false}});
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let books = [];
+// ----- Library of Congress order -----
+const CLASSES = {A:"General works",B:"Philosophy, psychology and religion",C:"Auxiliary sciences of history",D:"World and European history",E:"United States history",F:"U.S. local history and the Americas",G:"Geography and anthropology",H:"Social sciences",J:"Political science",K:"Law",L:"Education",M:"Music",N:"Fine arts",P:"Language and literature",Q:"Science",R:"Medicine",S:"Agriculture",T:"Technology",U:"Military science",V:"Naval science",Z:"Books and libraries"};
+function callParts(c){
+  const m = String(c||"").trim().toUpperCase().match(/^([A-Z]{1,3})\s*(\d+(?:\.\d+)?)(.*)$/);
+  return m && [m[1], Number(m[2]), m[3].split(/[\s.]+/).filter(Boolean)];
+}
+function byCall(a,b){
+  const x = callParts(a.call_number), y = callParts(b.call_number);
+  const title = () => String(a.title).localeCompare(String(b.title));
+  if(!x || !y) return x ? -1 : y ? 1 : title();   // no call number goes last
+  if(x[0] !== y[0]) return x[0] < y[0] ? -1 : 1;
+  if(x[1] !== y[1]) return x[1] - y[1];
+  for(let i=0; i<Math.max(x[2].length, y[2].length); i++){
+    const p = x[2][i] || "", q = y[2][i] || "";
+    // cutters (.F66) are decimals, so compare as text; years and volumes as numbers
+    const d = /^\d+$/.test(p) && /^\d+$/.test(q) ? p - q : p < q ? -1 : p > q ? 1 : 0;
+    if(d) return d;
+  }
+  return title();
+}
+const section = b => { const p = callParts(b.call_number); return p && CLASSES[p[0][0]] ? `${p[0][0]} · ${CLASSES[p[0][0]]}` : "No call number yet"; };
+function withSections(list, card){
+  let last = "";
+  return list.map(b => { const s = section(b), head = s !== last ? `<h2 style="font-size:1.05rem">${s}</h2>` : ""; last = s; return head + card(b); }).join("");
+}
+
 function render(){
   const words = $("#q").value.toLowerCase().split(/\s+/).filter(Boolean);
-  const shown = books.filter(b => { const t = [b.title,b.authors,b.subjects].join(" ").toLowerCase(); return words.every(w => t.includes(w)); });
+  const shown = books.filter(b => { const t = [b.title,b.authors,b.subjects,b.call_number].join(" ").toLowerCase(); return words.every(w => t.includes(w)); });
   $("#count").textContent = `${shown.length} of ${books.length} books`;
-  $("#list").innerHTML = shown.map(b => `<div class="card" role="button" tabindex="0" style="cursor:pointer" data-id="${esc(b.id)}">${b.cover_url?.startsWith("https://") ? `<img src="${esc(b.cover_url)}" alt="" loading="lazy">` : ""}
+  $("#list").innerHTML = withSections(shown, b => `<div class="card" role="button" tabindex="0" style="cursor:pointer" data-id="${esc(b.id)}">${b.cover_url?.startsWith("https://") ? `<img src="${esc(b.cover_url)}" alt="" loading="lazy">` : ""}
     <div><strong>${esc(b.title)}</strong><br>${esc(b.authors)} <span class="mute">${esc(b.year)}</span>
+    <div class="mute">${esc(b.call_number)}</div>
     <div class="mute">${esc(b.subjects)}</div>
-    <div class="${b.available?"mute":"late"}">${b.available?"Available":"Checked out"}</div></div></div>`).join("");
+    <div class="${b.available?"mute":"late"}">${b.available?"Available":"Checked out"}</div></div></div>`);
 }
 async function load(){
   let all = [], from = 0, data, error;
@@ -71,7 +98,7 @@ async function load(){
     if(error) return $("#count").textContent = "The library can't be loaded right now. Please try again later.";
     all = all.concat(data); from += 1000;
   } while(data.length === 1000);
-  books = all; render();
+  books = all.sort(byCall); render();
 }
 $("#q").oninput = render;
 
@@ -93,7 +120,7 @@ async function open_(id){
   current = b; $("#req").reset(); $("#reply").textContent = "";
   $("#info").innerHTML = `${b.cover_url?.startsWith("https://") ? `<img src="${esc(b.cover_url)}" alt="" width="110">` : ""}
     <h2>${esc(b.title)}</h2><p>${esc(b.authors)}</p>
-    <p class="mute">${esc([b.publisher, b.year, b.isbn && "ISBN "+b.isbn].filter(Boolean).join(" · "))}</p>
+    <p class="mute">${esc([b.publisher, b.year, b.call_number && "Call number "+b.call_number, b.isbn && "ISBN "+b.isbn].filter(Boolean).join(" · "))}</p>
     <p class="mute">${esc(b.subjects)}</p><p>${b.available ? "Available" : "Checked out right now"}</p>`;
   $("#req").hidden = !b.available;
   $("#desc").textContent = "Loading description…";
