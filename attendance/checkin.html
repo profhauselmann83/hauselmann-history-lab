@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Class check-in</title>
+<style>
+  body{font:17px/1.45 system-ui,sans-serif;margin:0;padding:24px;background:#f5f3ee;color:#222}
+  main{max-width:420px;margin:auto}
+  h1{font-size:1.4rem;margin:0 0 16px}
+  label{display:block;margin:14px 0 4px;font-weight:600}
+  input,button{box-sizing:border-box;width:100%;font:inherit;padding:12px;border-radius:8px;border:1px solid #999}
+  button{margin-top:20px;background:#1f4e79;color:#fff;border:0;font-weight:600}
+  button:disabled{opacity:.5}
+  #msg{margin-top:18px;font-weight:600}
+  .ok{color:#1b6b2f}.bad{color:#a11}
+</style>
+</head>
+<body>
+<main>
+  <h1 id="title">Loading…</h1>
+  <form id="form" hidden>
+    <label for="sid">Student ID</label>
+    <input id="sid" required autocomplete="off" autocapitalize="characters">
+    <label for="last">Last name</label>
+    <input id="last" required autocomplete="family-name">
+    <label for="pw">Today's password</label>
+    <input id="pw" required autocomplete="off" autocapitalize="none">
+    <button id="go">Check in</button>
+  </form>
+  <p id="msg" role="status"></p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {auth:{persistSession:false}});
+const session = new URLSearchParams(location.search).get("s");
+
+function deviceId(){
+  const fresh = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2,"0")).join("");
+  try{
+    let d = localStorage.getItem("att_device");
+    if(!d){ d = fresh(); localStorage.setItem("att_device", d); }
+    return d;
+  }catch(e){ return window._dev ||= fresh(); }
+}
+
+async function load(){
+  if(!session){ $("title").textContent = "Scan the QR code shown in class."; return; }
+  const {data, error} = await db.rpc("att_session_info", {p_session: session});
+  if(error){ $("title").textContent = "Couldn't connect. Reload to try again."; return; }
+  if(data.state === "open"){ $("title").textContent = data.course; $("form").hidden = false; }
+  else $("title").textContent = data.state === "early" ? "Check-in isn't open yet. Reload in a few minutes."
+                              : "This check-in is closed.";
+}
+
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  $("go").disabled = true; $("msg").textContent = "";
+  const {data, error} = await db.rpc("att_check_in", {
+    p_session: session, p_student_id: $("sid").value, p_last_name: $("last").value,
+    p_password: $("pw").value, p_device: deviceId()});
+  const ok = !error && data.ok;
+  $("msg").className = ok ? "ok" : "bad";
+  $("msg").textContent = error ? "Couldn't connect. Try again." : data.message;
+  if(ok) $("form").hidden = true; else $("go").disabled = false;
+});
+load();
+</script>
+</body>
+</html>

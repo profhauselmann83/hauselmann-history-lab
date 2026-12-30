@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attendance — instructor</title>
+<style>
+  body{font:16px/1.4 system-ui,sans-serif;margin:0;padding:20px;background:#f5f3ee;color:#222}
+  main{max-width:900px;margin:auto}
+  section{background:#fff;border:1px solid #ddd;border-radius:10px;padding:16px;margin-bottom:16px}
+  h1{font-size:1.4rem}h2{font-size:1.1rem;margin-top:0}
+  input,select,button,textarea{font:inherit;padding:7px 10px;border:1px solid #999;border-radius:6px}
+  button{background:#1f4e79;color:#fff;border-color:#1f4e79;cursor:pointer}
+  button.alt{background:#fff;color:#1f4e79}
+  label{display:inline-block;margin:0 12px 8px 0}
+  textarea{box-sizing:border-box;width:100%;min-height:100px}
+  table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:5px;border-bottom:1px solid #eee}
+  #qr{display:inline-block;background:#fff;padding:16px}
+  #projector{text-align:center}
+  #projector:fullscreen{background:#fff;padding-top:4vh;overflow:auto}
+  .bigpw{font-size:2.2rem;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<h1>Attendance</h1>
+
+<section id="login">
+  <h2>Instructor sign-in</h2>
+  <form id="loginForm">
+    <input id="email" type="email" placeholder="Email" required>
+    <input id="pass" type="password" placeholder="Account password" required>
+    <button>Sign in</button>
+  </form>
+</section>
+
+<div id="app" hidden>
+  <section>
+    <label>Course <select id="course"></select></label>
+    <button class="alt" id="newBtn">New course</button>
+    <button class="alt" id="editBtn">Edit course</button>
+    <button class="alt" id="outBtn">Sign out</button>
+  </section>
+
+  <section id="courseBox" hidden>
+    <h2 id="courseBoxTitle">New course</h2>
+    <form id="courseForm">
+      <label>Name <input id="cName" required placeholder="HIST 101 (MW 9:35)"></label>
+      <label>Term <input id="cTerm" placeholder="Spring 2027" size="12"></label><br>
+      <span id="cDays"></span><br>
+      <label>Starts <input id="cStart" type="time" required></label>
+      <label>Ends <input id="cEnd" type="time" required></label><br>
+      <label>Opens <input id="cOpen" type="number" min="0" value="10" style="width:5em"> min before start</label>
+      <label>Late after <input id="cLate" type="number" min="0" value="10" style="width:5em"> min</label><br>
+      <label><input type="checkbox" id="cArch"> Archive (hide this course)</label><br>
+      <button>Save course</button> <button type="button" class="alt" id="cancelBtn">Cancel</button>
+    </form>
+  </section>
+
+  <div id="courseArea" hidden>
+    <section>
+      <h2>Today's check-in</h2>
+      <p id="dayNote"></p>
+      <label>Start <input id="sStart" type="time"></label>
+      <label>End <input id="sEnd" type="time"></label>
+      <label>Password <input id="sPw" size="14" autocomplete="off"></label>
+      <button id="openBtn">Open check-in</button>
+      <div id="projector" hidden>
+        <h2 id="pTitle"></h2>
+        <div id="qr"></div>
+        <p>Scan, then enter today's password.</p>
+        <p class="bigpw" id="pPw" hidden></p>
+        <p><button class="alt" id="pwBtn">Show password</button> <button class="alt" id="fsBtn">Full screen</button></p>
+        <p><a id="pLink" target="_blank">Open student page</a></p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Roll for <input id="rollDate" type="date"> <span id="count"></span></h2>
+      <table><thead><tr><th>Student</th><th>ID</th><th>Status</th><th></th></tr></thead><tbody id="roll"></tbody></table>
+      <p><button id="csvBtn">Download term CSV</button></p>
+    </section>
+
+    <section>
+      <h2>Roster</h2>
+      <p>One student per line: <code>ID, Last name, First name</code> (pasting three spreadsheet columns works too).
+         Re-pasting an ID updates that student.</p>
+      <textarea id="rosterText"></textarea>
+      <p><button id="rosterBtn">Add to roster</button></p>
+    </section>
+  </div>
+</div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="config.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+// Own storage key, so signing in here doesn't disturb logins on your other course pages.
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {auth:{storageKey:"att-teacher"}});
+const DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+let courses = [], editing = null, session = null, timer = null;
+
+const course = () => courses.find(c => c.id === $("course").value);
+const today = () => new Date().toLocaleDateString("en-CA", {timeZone: course()?.tz || "America/Los_Angeles"});
+
+async function run(query){
+  const {data, error} = await query;
+  if(error){ alert(error.message); throw error; }
+  return data;
+}
+// Supabase returns at most 1000 rows per request, so read in pages.
+async function all(make){
+  let out = [];
+  for(let from = 0;; from += 1000){
+    const rows = await run(make().range(from, from + 999));
+    out = out.concat(rows);
+    if(rows.length < 1000) return out;
+  }
+}
+function el(tag, text){ const e = document.createElement(tag); if(text !== undefined) e.textContent = text; return e; }
+
+DAYS.forEach((d,i) => {
+  const l = el("label"), c = el("input"); c.type = "checkbox"; c.value = i;
+  l.append(c, " " + d); $("cDays").append(l);
+});
+
+async function start(){
+  const {data:{session: auth}} = await db.auth.getSession();
+  if(!auth) return;
+  if(!await run(db.rpc("att_is_teacher"))){ alert("This account isn't set up as the instructor."); await db.auth.signOut({scope:"local"}); return; }
+  $("login").hidden = true; $("app").hidden = false;
+  await loadCourses();
+}
+$("loginForm").onsubmit = async e => {
+  e.preventDefault();
+  await run(db.auth.signInWithPassword({email: $("email").value, password: $("pass").value}));
+  start();
+};
+$("outBtn").onclick = async () => { await db.auth.signOut({scope:"local"}); location.reload(); };
+
+async function loadCourses(select){
+  courses = await run(db.from("att_courses").select("*").eq("archived", false).order("name"));
+  $("course").replaceChildren(...courses.map(c => { const o = el("option", c.name + (c.term ? " — " + c.term : "")); o.value = c.id; return o; }));
+  if(select && courses.some(c => c.id === select)) $("course").value = select;
+  $("courseArea").hidden = !courses.length;
+  if(courses.length) await showCourse();
+}
+$("course").onchange = () => showCourse();
+
+async function showCourse(){
+  const c = course();
+  $("sStart").value = c.start_time.slice(0,5); $("sEnd").value = c.end_time.slice(0,5);
+  $("rollDate").value = today();
+  const weekday = new Date(today() + "T12:00").getDay();
+  $("dayNote").textContent = c.days.includes(weekday) ? "" : "Note: this course doesn't normally meet today.";
+  const rows = await run(db.from("att_sessions").select("*").eq("course_id", c.id).eq("class_date", today()));
+  session = rows[0] || null;
+  $("sPw").value = session ? session.password : "";
+  showQR(); await loadRoll();
+  clearInterval(timer);
+  timer = setInterval(() => { if($("rollDate").value === today()) loadRoll(); }, 8000);
+}
+
+function showQR(){
+  $("projector").hidden = !session; $("pPw").hidden = true; $("pwBtn").textContent = "Show password";
+  if(!session) return;
+  const url = new URL("checkin.html?s=" + session.id, location.href).href;
+  $("qr").replaceChildren();
+  new QRCode($("qr"), {text: url, width: 320, height: 320});
+  const fmt = t => new Date(t).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
+  $("pTitle").textContent = `${course().name} · open ${fmt(session.opens_at)}–${fmt(session.closes_at)}`;
+  $("pPw").textContent = session.password;
+  $("pLink").href = url;
+}
+$("pwBtn").onclick = () => { $("pPw").hidden = !$("pPw").hidden; $("pwBtn").textContent = $("pPw").hidden ? "Show password" : "Hide password"; };
+$("fsBtn").onclick = () => $("projector").requestFullscreen();
+$("openBtn").onclick = async () => {
+  if(!$("sStart").value || !$("sEnd").value) return alert("Enter start and end times.");
+  session = await run(db.rpc("att_open_session", {p_course: course().id, p_password: $("sPw").value,
+    p_start: $("sStart").value, p_end: $("sEnd").value}));
+  $("rollDate").value = today();
+  showQR(); await loadRoll();
+};
+
+let rollRequest = 0;
+async function loadRoll(){
+  const mine = ++rollRequest, c = course(), date = $("rollDate").value;
+  const students = await all(() => db.from("att_students").select("*").eq("course_id", c.id).eq("active", true).order("last_name").order("first_name").order("id"));
+  const s = (await run(db.from("att_sessions").select("id").eq("course_id", c.id).eq("class_date", date)))[0];
+  const recs = s ? await run(db.from("att_records").select("*").eq("session_id", s.id)) : [];
+  if(mine !== rollRequest || document.activeElement?.closest("#roll")) return;  // don't redraw under your cursor
+  const by = Object.fromEntries(recs.map(r => [r.student_ref, r]));
+  $("roll").replaceChildren(...students.map(st => {
+    const tr = el("tr"), sel = el("select"), drop = el("button", "Drop");
+    ["", "present", "late", "absent", "excused"].forEach(v => { const o = el("option", v || "—"); o.value = v; sel.append(o); });
+    sel.value = by[st.id]?.status || ""; sel.disabled = !s;
+    sel.onchange = async () => {
+      sel.blur();
+      if(!sel.value) await run(db.from("att_records").delete().eq("session_id", s.id).eq("student_ref", st.id));
+      else await run(db.from("att_records").upsert({session_id: s.id, student_ref: st.id, status: sel.value}));
+      loadRoll();
+    };
+    drop.className = "alt";
+    drop.onclick = async () => {
+      if(!confirm(`Remove ${st.first_name} ${st.last_name} from this course? Past records are kept.`)) return;
+      await run(db.from("att_students").update({active:false}).eq("id", st.id));
+      drop.blur(); loadRoll();
+    };
+    const a = el("td"), b = el("td"); a.append(sel); b.append(drop);
+    tr.append(el("td", `${st.last_name}, ${st.first_name}`), el("td", st.student_id), a, b);
+    return tr;
+  }));
+  const here = students.filter(st => ["present","late"].includes(by[st.id]?.status)).length;
+  $("count").textContent = s ? `— ${here} of ${students.length} here` : "— no check-in on this date";
+}
+$("rollDate").onchange = loadRoll;
+
+$("rosterBtn").onclick = async () => {
+  const rows = new Map(), bad = [];
+  for(const line of $("rosterText").value.split("\n").map(l => l.trim()).filter(Boolean)){
+    const [id, last, first = ""] = line.split(line.includes("\t") ? "\t" : ",").map(x => x.trim());
+    if(!id || !last) bad.push(line);
+    else rows.set(id, {course_id: course().id, student_id: id, last_name: last, first_name: first, active: true});
+  }
+  if(bad.length) return alert("Fix these lines first:\n" + bad.join("\n"));
+  if(!rows.size) return;
+  await run(db.from("att_students").upsert([...rows.values()], {onConflict: "course_id,student_id"}));
+  $("rosterText").value = ""; loadRoll();
+};
+
+$("csvBtn").onclick = async () => {
+  const c = course();
+  const students = await all(() => db.from("att_students").select("*").eq("course_id", c.id).order("last_name").order("id"));
+  const sessions = await all(() => db.from("att_sessions").select("id,class_date,closes_at").eq("course_id", c.id).order("class_date"));
+  const recs = await all(() => db.from("att_records").select("session_id,student_ref,status,att_sessions!inner(course_id)")
+    .eq("att_sessions.course_id", c.id).order("session_id").order("student_ref"));
+  const by = Object.fromEntries(recs.map(r => [r.session_id + r.student_ref, r.status]));
+  // No record counts as absent once check-in has closed. Dropped students get blanks instead.
+  const cell = (s, st) => by[s.id + st.id] || (st.active && new Date(s.closes_at) < new Date() ? "absent" : "");
+  const rows = [["Student ID","Last","First","Enrolled", ...sessions.map(s => s.class_date), "Present","Late","Absent","Excused"]];
+  for(const st of students){
+    const marks = sessions.map(s => cell(s, st));
+    rows.push([st.student_id, st.last_name, st.first_name, st.active ? "yes" : "dropped", ...marks,
+      ...["present","late","absent","excused"].map(k => marks.filter(m => m === k).length)]);
+  }
+  const q = v => { v = String(v); if(/^[=+\-@]/.test(v)) v = "'" + v; return `"${v.replace(/"/g,'""')}"`; };
+  const a = el("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + rows.map(r => r.map(q).join(",")).join("\r\n")], {type:"text/csv"}));
+  a.download = c.name.replace(/[^\w -]/g,"") + " attendance.csv"; a.click();
+};
+
+function openForm(c){
+  editing = c?.id || null;
+  $("courseForm").reset();
+  $("courseBoxTitle").textContent = c ? "Edit course" : "New course";
+  if(c){
+    $("cName").value = c.name; $("cTerm").value = c.term;
+    $("cStart").value = c.start_time.slice(0,5); $("cEnd").value = c.end_time.slice(0,5);
+    $("cOpen").value = c.open_before; $("cLate").value = c.late_after;
+    $("cDays").querySelectorAll("input").forEach(i => i.checked = c.days.includes(+i.value));
+  }
+  $("courseBox").hidden = false;
+}
+$("newBtn").onclick = () => openForm();
+$("editBtn").onclick = () => course() && openForm(course());
+$("cancelBtn").onclick = () => $("courseBox").hidden = true;
+$("courseForm").onsubmit = async e => {
+  e.preventDefault();
+  const row = {name: $("cName").value.trim(), term: $("cTerm").value.trim(),
+    days: [...$("cDays").querySelectorAll("input:checked")].map(i => +i.value),
+    start_time: $("cStart").value, end_time: $("cEnd").value,
+    open_before: +$("cOpen").value, late_after: +$("cLate").value, archived: $("cArch").checked};
+  const saved = await run((editing ? db.from("att_courses").update(row).eq("id", editing)
+                                   : db.from("att_courses").insert(row)).select().single());
+  $("courseBox").hidden = true; await loadCourses(saved.id);
+};
+start();
+</script>
+</body>
+</html>
