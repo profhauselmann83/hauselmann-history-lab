@@ -48,11 +48,12 @@ dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border
       <select id="fLoc" aria-label="Location"><option value="">All locations</option><option>Home office</option><option>Work office</option></select>
       <select id="fStatus" aria-label="Status"><option value="">All books</option><option value="in">On the shelf</option><option value="out">Checked out</option><option value="late">Overdue</option></select>
     </div>
+    <label>Sort by<select id="sort"><option value="call">Call number</option><option value="title">Title</option></select></label>
     <p class="mute" id="count"></p>
     <div id="list"></div>
     <label>Students can search<select id="pub"><option>Home office</option><option>Work office</option><option value="none">Nothing</option></select></label>
     <p class="mute"><a href="../catalog/">Open the student search page</a></p>
-    <div class="row"><button id="fill">Add missing subjects</button></div>
+    <div class="row"><button id="fill">Add missing subjects and call numbers</button></div>
     <div class="row"><button id="export">Export CSV</button><button id="signout">Sign out</button></div>
   </section>
 
@@ -80,6 +81,7 @@ dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border
     <label>Authors<input name="authors"></label>
     <div class="row"><label>ISBN<input name="isbn"></label><label>Year<input name="year"></label></div>
     <label>Publisher<input name="publisher"></label>
+    <label>Library of Congress call number<input name="call_number" placeholder="e.g. E185 .F66 1988"></label>
     <label>Location<select name="location"><option>Home office</option><option>Work office</option></select></label>
     <div class="row"><label>Bookcase<input name="bookcase"></label><label>Shelf<input name="shelf"></label></div>
     <label>Subjects and tags (separate with commas)<textarea name="subjects" rows="2"></textarea></label>
@@ -133,18 +135,20 @@ function render(){
     const l = openLoan(b);
     return (!loc || b.location===loc)
       && (!st || (st==="in" && !l) || (st==="out" && l) || (st==="late" && isLate(l)))
-      && (!q || [b.title,b.authors,b.subjects,b.isbn,b.notes,l?.borrower].join(" ").toLowerCase().includes(q));
+      && (!q || [b.title,b.authors,b.call_number,b.subjects,b.isbn,b.notes,l?.borrower].join(" ").toLowerCase().includes(q));
   });
   $("#count").textContent = `${shown.length} of ${books.length} books`;
-  $("#list").innerHTML = shown.map(b => {
+  const card = b => {
     const l = openLoan(b);
     return `<div class="card">${b.cover_url?.startsWith("https://") ? `<img src="${esc(b.cover_url)}" alt="" loading="lazy">` : ""}
       <div><strong>${esc(b.title)}</strong><br>${esc(b.authors)}
       <div class="mute">${esc([b.location, b.bookcase && "Bookcase "+b.bookcase, b.shelf && "Shelf "+b.shelf].filter(Boolean).join(" · "))}</div>
+      <div class="mute">${esc(b.call_number)}</div>
       <div class="mute">${esc(b.subjects)}</div>
       ${l ? `<div class="${isLate(l)?"late":"mute"}">Out to ${esc(l.borrower)} since ${esc(l.borrowed_on)}${l.due_on?", due "+esc(l.due_on):""}</div>` : ""}
       <div class="row"><button data-act="${l?"return":"lend"}" data-id="${b.id}">${l?"Return":"Check out"}</button><button data-act="edit" data-id="${b.id}">Edit</button></div></div></div>`;
-  }).join("");
+  };
+  $("#list").innerHTML = $("#sort").value === "call" ? withSections([...shown].sort(byCall), card) : shown.map(card).join("");
 }
 
 // ----- Borrow requests -----
@@ -167,12 +171,44 @@ $("#requests").onclick = async e => {
   $("#loanForm").elements.borrower.value = `${r.name} (${r.email})`; $("#loanDlg").showModal();
 };
 
+// ----- Library of Congress order -----
+const CLASSES = {A:"General works",B:"Philosophy, psychology and religion",C:"Auxiliary sciences of history",D:"World and European history",E:"United States history",F:"U.S. local history and the Americas",G:"Geography and anthropology",H:"Social sciences",J:"Political science",K:"Law",L:"Education",M:"Music",N:"Fine arts",P:"Language and literature",Q:"Science",R:"Medicine",S:"Agriculture",T:"Technology",U:"Military science",V:"Naval science",Z:"Books and libraries"};
+function callParts(c){
+  const m = String(c||"").trim().toUpperCase().match(/^([A-Z]{1,3})\s*(\d+(?:\.\d+)?)(.*)$/);
+  return m && [m[1], Number(m[2]), m[3].split(/[\s.]+/).filter(Boolean)];
+}
+function byCall(a,b){
+  const x = callParts(a.call_number), y = callParts(b.call_number);
+  const title = () => String(a.title).localeCompare(String(b.title));
+  if(!x || !y) return x ? -1 : y ? 1 : title();   // no call number goes last
+  if(x[0] !== y[0]) return x[0] < y[0] ? -1 : 1;
+  if(x[1] !== y[1]) return x[1] - y[1];
+  for(let i=0; i<Math.max(x[2].length, y[2].length); i++){
+    const p = x[2][i] || "", q = y[2][i] || "";
+    // cutters (.F66) are decimals, so compare as text; years and volumes as numbers
+    const d = /^\d+$/.test(p) && /^\d+$/.test(q) ? p - q : p < q ? -1 : p > q ? 1 : 0;
+    if(d) return d;
+  }
+  return title();
+}
+const section = b => { const p = callParts(b.call_number); return p && CLASSES[p[0][0]] ? `${p[0][0]} · ${CLASSES[p[0][0]]}` : "No call number yet"; };
+function withSections(list, card){
+  let last = "";
+  return list.map(b => { const s = section(b), head = s !== last ? `<h2 style="font-size:1.05rem">${s}</h2>` : ""; last = s; return head + card(b); }).join("");
+}
+
 // ----- Book lookup -----
 async function getJSON(url){ const r = await fetch(url); if(!r.ok) throw new Error(r.status); return r.json(); }
 const fromOL = (d, isbn) => ({ isbn: isbn || d.isbn?.[0] || "", title:d.title, authors:(d.author_name||[]).join(", "),
-  publisher:d.publisher?.[0]||"", subjects:tags(d.subject), year:String(d.first_publish_year||""),
+  publisher:d.publisher?.[0]||"", subjects:tags(d.subject), call_number:tidyCall(d.lcc?.[0]), year:String(d.first_publish_year||""),
   cover_url:d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : "" });
-const fields = "title,author_name,publisher,first_publish_year,cover_i,isbn,subject";
+const fields = "title,author_name,publisher,first_publish_year,cover_i,isbn,subject,lcc";
+// Open Library stores some call numbers padded, like E-0185.00000000.F66 1988
+const tidyCall = c => String(c||"").replace(/^([A-Z]+)-*0*(\d+)\.(\d*?)0*(?=\.|$)/, (m,l,n,d) => l+n+(d?"."+d:"")).replace(/(\d)\.(?=[A-Z])/, "$1 .");
+async function callNumber(isbn){
+  try { const c = (await getJSON(`https://openlibrary.org/isbn/${isbn}.json`)).lc_classifications?.[0]; if(c) return tidyCall(c); } catch(e){}
+  try { return tidyCall((await getJSON(`https://openlibrary.org/search.json?isbn=${isbn}&fields=lcc&limit=1`)).docs[0]?.lcc?.[0]); } catch(e){ return ""; }
+}
 const tags = a => (a||[]).slice(0,8).join(", ");
 
 async function lookupISBN(isbn){
@@ -201,7 +237,7 @@ async function addISBN(raw){
     if(books.some(b=>b.isbn===isbn) && !confirm("You already have this ISBN. Add another copy?")) return;
     say("Looking up "+isbn+"…");
     const book = await lookupISBN(isbn);
-    if(book) await insert(book);
+    if(book){ book.call_number = await callNumber(isbn) || book.call_number || ""; await insert(book); }
     else { say("Not found. Enter the details."); openBook({isbn, ...shelfInfo()}); }
   } finally { busy = false; }
 }
@@ -288,20 +324,22 @@ $("#pub").onchange = async e => {
   say("Student search updated");
 };
 $("#fill").onclick = async e => {
-  const todo = books.filter(b => b.isbn && !b.subjects);
+  const todo = books.filter(b => b.isbn && (!b.subjects || !b.call_number));
   e.target.disabled = true; let n = 0;
   try {
     for(const [i,b] of todo.entries()){
       say(`Looking up ${i+1} of ${todo.length}…`);
-      const subjects = (await lookupISBN(b.isbn))?.subjects;
-      if(subjects){ check(await db.from("library_books").update({subjects}).eq("id", b.id)); n++; }
+      const found = {};
+      if(!b.subjects){ const s = (await lookupISBN(b.isbn))?.subjects; if(s) found.subjects = s; }
+      if(!b.call_number){ const c = await callNumber(b.isbn); if(c) found.call_number = c; }
+      if(Object.keys(found).length){ check(await db.from("library_books").update(found).eq("id", b.id)); n++; }
     }
-    say(`Added subjects to ${n} of ${todo.length} books`); await load();
+    say(`Updated ${n} of ${todo.length} books`); await load();
   } finally { e.target.disabled = false; }
 };
 
 $("#export").onclick = () => {
-  const cols = ["title","authors","subjects","isbn","publisher","year","location","bookcase","shelf","notes"];
+  const cols = ["call_number","title","authors","subjects","isbn","publisher","year","location","bookcase","shelf","notes"];
   const cell = v => { v = String(v ?? ""); if(/^[=+\-@]/.test(v)) v = "'"+v; return `"${v.replace(/"/g,'""')}"`; };
   const rows = [[...cols,"borrower","due_on"], ...books.map(b => [...cols.map(c=>b[c]), openLoan(b)?.borrower, openLoan(b)?.due_on])];
   const a = document.createElement("a");
@@ -309,7 +347,7 @@ $("#export").onclick = () => {
   a.download = "library.csv"; a.click();
 };
 
-["#q","#fLoc","#fStatus"].forEach(s => $(s).oninput = render);
+["#q","#fLoc","#fStatus","#sort"].forEach(s => $(s).oninput = render);
 function tab(add){ $("#add").hidden=!add; $("#find").hidden=add; $("#tabAdd").classList.toggle("on",add); $("#tabFind").classList.toggle("on",!add); if(!add) stopCamera(); }
 $("#tabAdd").onclick = () => tab(true);
 $("#tabFind").onclick = () => tab(false);
