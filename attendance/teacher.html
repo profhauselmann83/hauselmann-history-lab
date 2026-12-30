@@ -64,7 +64,8 @@
       <label>Start <input id="sStart" type="time"></label>
       <label>End <input id="sEnd" type="time"></label>
       <label>Password <input id="sPw" type="password" size="14" autocomplete="new-password"></label>
-      <label><input type="checkbox" id="peek"> Show what I typed</label>
+      <label><input type="checkbox" id="peek"> Show password</label>
+      <button type="button" class="alt" id="genBtn">New password</button>
       <button id="openBtn">Open check-in</button>
       <div id="projector" hidden>
         <h2 id="pTitle"></h2>
@@ -119,6 +120,15 @@ async function all(make){
     if(rows.length < 1000) return out;
   }
 }
+// An everyday word plus two digits: random, but easy to copy from the board onto a phone.
+function randomPassword(){
+  const words = ["apple","river","candle","maple","harbor","copper","meadow","lantern","pepper","rocket",
+    "castle","forest","silver","garden","window","pencil","bridge","cactus","dragon","island",
+    "marble","orange","planet","rabbit","saddle","ticket","violin","walnut","anchor","basket",
+    "button","camera","desert","falcon","guitar","hammer","jacket","kettle","ladder","magnet"];
+  const n = crypto.getRandomValues(new Uint32Array(2));
+  return words[n[0] % words.length] + (10 + n[1] % 90);
+}
 function el(tag, text){ const e = document.createElement(tag); if(text !== undefined) e.textContent = text; return e; }
 
 DAYS.forEach((d,i) => {
@@ -157,7 +167,7 @@ async function showCourse(){
   $("dayNote").textContent = c.days.includes(weekday) ? "" : "Note: this course doesn't normally meet today.";
   const rows = await run(db.from("att_sessions").select("*").eq("course_id", c.id).eq("class_date", today()));
   session = rows[0] || null;
-  $("sPw").value = session ? session.password : "";
+  $("sPw").value = session ? session.password : randomPassword();
   showQR(); await loadRoll();
   clearInterval(timer);
   timer = setInterval(() => { if($("rollDate").value === today()) loadRoll(); }, 8000);
@@ -193,6 +203,10 @@ async function rotate(id){
   };
   tick();
 }
+$("genBtn").onclick = () => {
+  $("sPw").value = randomPassword();
+  if(session) alert("Click Open check-in to start using the new password.");
+};
 $("peek").onchange = () => $("sPw").type = $("peek").checked ? "text" : "password";
 $("fsBtn").onclick = () => $("projector").requestFullscreen();
 $("openBtn").onclick = async () => {
