@@ -18,7 +18,6 @@
   #qr{display:inline-block;background:#fff;padding:16px}
   #projector{text-align:center}
   #projector:fullscreen{background:#fff;padding-top:4vh;overflow:auto}
-  .bigpw{font-size:2.2rem;font-weight:700}
 </style>
 </head>
 <body>
@@ -63,14 +62,14 @@
       <p id="dayNote"></p>
       <label>Start <input id="sStart" type="time"></label>
       <label>End <input id="sEnd" type="time"></label>
-      <label>Password <input id="sPw" size="14" autocomplete="off"></label>
+      <label>Password <input id="sPw" type="password" size="14" autocomplete="new-password"></label>
+      <label><input type="checkbox" id="peek"> Show what I typed</label>
       <button id="openBtn">Open check-in</button>
       <div id="projector" hidden>
         <h2 id="pTitle"></h2>
         <div id="qr"></div>
         <p>Scan, then enter today's password. New code in <span id="secs"></span> s.</p>
-        <p class="bigpw" id="pPw" hidden></p>
-        <p><button class="alt" id="pwBtn">Show password</button> <button class="alt" id="fsBtn">Full screen</button></p>
+        <p><button class="alt" id="fsBtn">Full screen</button></p>
         <p><a id="pLink" target="_blank">Open student page</a></p>
       </div>
     </section>
@@ -165,11 +164,11 @@ async function showCourse(){
 
 function showQR(){
   clearTimeout(qrTimer);
-  $("projector").hidden = !session; $("pPw").hidden = true; $("pwBtn").textContent = "Show password";
+  $("peek").checked = false; $("sPw").type = "password";
+  $("projector").hidden = !session;
   if(!session) return;
   const fmt = t => new Date(t).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
   $("pTitle").textContent = `${course().name} · open ${fmt(session.opens_at)}–${fmt(session.closes_at)}`;
-  $("pPw").textContent = session.password;
   rotate(session.id);
 }
 // Draw the current code, count down, then fetch the next one.
@@ -193,7 +192,7 @@ async function rotate(id){
   };
   tick();
 }
-$("pwBtn").onclick = () => { $("pPw").hidden = !$("pPw").hidden; $("pwBtn").textContent = $("pPw").hidden ? "Show password" : "Hide password"; };
+$("peek").onchange = () => $("sPw").type = $("peek").checked ? "text" : "password";
 $("fsBtn").onclick = () => $("projector").requestFullscreen();
 $("openBtn").onclick = async () => {
   if(!$("sStart").value || !$("sEnd").value) return alert("Enter start and end times.");
