@@ -42,6 +42,7 @@ dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border
   <nav><button id="tabFind" class="on">Find</button><button id="tabAdd">Add books</button></nav>
 
   <section id="find">
+    <div id="requests"></div>
     <input id="q" type="search" placeholder="Search title, author, subject, ISBN, borrower, notes">
     <div class="row">
       <select id="fLoc" aria-label="Location"><option value="">All locations</option><option>Home office</option><option>Work office</option></select>
@@ -104,7 +105,7 @@ const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
 
 const $ = s => document.querySelector(s);
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth:{storageKey:"library-auth"}});
-let books = [], editing = null, lending = null, scanner = null, busy = false, lastCode = "", lastAt = 0;
+let requests = [], asking = null, books = [], editing = null, lending = null, scanner = null, busy = false, lastCode = "", lastAt = 0;
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date().toLocaleDateString("en-CA");
@@ -120,6 +121,8 @@ async function load(){
   do { page = check(await db.from("library_books").select("*, loans:library_loans(*)").order("title").order("id").range(from, from+999));
        all = all.concat(page); from += 1000; } while(page.length === 1000);
   books = all; render();
+  const r = await db.from("library_requests").select("*, book:library_books(title)").eq("status","pending").order("created_at");
+  requests = r.data || []; renderRequests();
   const me = check(await db.from("library_owners").select("public_location").maybeSingle());
   if(me) $("#pub").value = me.public_location;
 }
@@ -143,6 +146,26 @@ function render(){
       <div class="row"><button data-act="${l?"return":"lend"}" data-id="${b.id}">${l?"Return":"Check out"}</button><button data-act="edit" data-id="${b.id}">Edit</button></div></div></div>`;
   }).join("");
 }
+
+// ----- Borrow requests -----
+function renderRequests(){
+  $("#requests").innerHTML = requests.length ? `<p><strong>Requests to borrow (${requests.length})</strong></p>` + requests.map(r =>
+    `<div class="card"><div><strong>${esc(r.book?.title)}</strong><br>${esc(r.name)} · <a href="mailto:${encodeURIComponent(r.email)}">${esc(r.email)}</a>
+     <div class="mute">${esc(r.note)}</div>
+     <div class="row"><button data-req="approve" data-id="${esc(r.id)}">Approve</button><button data-req="decline" data-id="${esc(r.id)}">Decline</button></div></div></div>`).join("") : "";
+}
+$("#requests").onclick = async e => {
+  const {req,id} = e.target.dataset; if(!req) return;
+  const r = requests.find(x=>x.id===id);
+  if(req==="decline"){
+    if(!confirm("Decline this request?")) return;
+    check(await db.from("library_requests").update({status:"declined"}).eq("id", id)); say("Declined"); return load();
+  }
+  const b = books.find(x=>x.id===r.book_id);
+  if(!b || openLoan(b)) return say("That book is already checked out.");
+  lending=b; asking=r; $("#loanForm").reset(); $("#loanTitle").textContent=b.title;
+  $("#loanForm").elements.borrower.value = `${r.name} (${r.email})`; $("#loanDlg").showModal();
+};
 
 // ----- Book lookup -----
 async function getJSON(url){ const r = await fetch(url); if(!r.ok) throw new Error(r.status); return r.json(); }
@@ -231,13 +254,14 @@ $("#loanForm").onsubmit = async e => {
   e.preventDefault();
   const f = new FormData(e.target);
   check(await db.from("library_loans").insert({book_id:lending.id, borrower:f.get("borrower").trim(), borrowed_on:today(), due_on:f.get("due_on")||null}));
-  $("#loanDlg").close(); say("Checked out"); load();
+  if(asking?.book_id === lending.id) check(await db.from("library_requests").update({status:"approved"}).eq("id", asking.id));
+  asking = null; $("#loanDlg").close(); say("Checked out"); load();
 };
 $("#list").onclick = async e => {
   const {act,id} = e.target.dataset; if(!act) return;
   const b = books.find(x=>x.id===id);
   if(act==="edit") openBook(b);
-  if(act==="lend"){ lending=b; $("#loanForm").reset(); $("#loanTitle").textContent=b.title; $("#loanDlg").showModal(); }
+  if(act==="lend"){ asking=null; lending=b; $("#loanForm").reset(); $("#loanTitle").textContent=b.title; $("#loanDlg").showModal(); }
   if(act==="return"){ check(await db.from("library_loans").update({returned_on:today()}).eq("id", openLoan(b).id)); say("Returned"); load(); }
 };
 $("#isbnForm").onsubmit = e => { e.preventDefault(); addISBN($("#isbn").value); $("#isbn").value=""; };

@@ -29,11 +29,23 @@ dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border
 <body>
 <main>
 <h1>Prof. Hauselmann's Library</h1>
-<p>Search by title, author or topic. To borrow a book, ask Prof. Hauselmann.</p>
+<p>Search by title, author or topic. Tap a book to learn more or ask to borrow it.</p>
 <input id="q" type="search" placeholder="Try a topic or author" aria-label="Search books">
 <p class="mute" id="count" role="status">Loading…</p>
 <div id="list"></div>
 </main>
+<dialog id="dlg">
+  <div id="info"></div>
+  <p id="desc" class="mute"></p>
+  <form id="req">
+    <label>Your name<input name="name" required maxlength="80" autocomplete="name"></label>
+    <label>Your @my.yosemite.edu email<input name="email" type="email" required autocomplete="email" pattern=".+@[Mm][Yy]\.[Yy][Oo][Ss][Ee][Mm][Ii][Tt][Ee]\.[Ee][Dd][Uu]"></label>
+    <label>Note (optional)<textarea name="note" rows="2" maxlength="300"></textarea></label>
+    <div class="row"><button class="primary">Request to borrow</button></div>
+  </form>
+  <p id="reply" role="status"></p>
+  <button id="close">Close</button>
+</dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL = "https://bqrluqymscucvbiaaeai.supabase.co";
@@ -47,7 +59,7 @@ function render(){
   const words = $("#q").value.toLowerCase().split(/\s+/).filter(Boolean);
   const shown = books.filter(b => { const t = [b.title,b.authors,b.subjects].join(" ").toLowerCase(); return words.every(w => t.includes(w)); });
   $("#count").textContent = `${shown.length} of ${books.length} books`;
-  $("#list").innerHTML = shown.map(b => `<div class="card">${b.cover_url?.startsWith("https://") ? `<img src="${esc(b.cover_url)}" alt="" loading="lazy">` : ""}
+  $("#list").innerHTML = shown.map(b => `<div class="card" role="button" tabindex="0" style="cursor:pointer" data-id="${esc(b.id)}">${b.cover_url?.startsWith("https://") ? `<img src="${esc(b.cover_url)}" alt="" loading="lazy">` : ""}
     <div><strong>${esc(b.title)}</strong><br>${esc(b.authors)} <span class="mute">${esc(b.year)}</span>
     <div class="mute">${esc(b.subjects)}</div>
     <div class="${b.available?"mute":"late"}">${b.available?"Available":"Checked out"}</div></div></div>`).join("");
@@ -62,6 +74,45 @@ async function load(){
   books = all; render();
 }
 $("#q").oninput = render;
+
+// ----- Details and requests -----
+let current = null;
+async function getJSON(url){ const r = await fetch(url); if(!r.ok) throw new Error(r.status); return r.json(); }
+async function describe(isbn){
+  if(!/^[0-9X]{10,13}$/.test(isbn || "")) return "";
+  try {
+    const key = (await getJSON(`https://openlibrary.org/isbn/${isbn}.json`)).works?.[0]?.key;
+    const d = key && (await getJSON(`https://openlibrary.org${key}.json`)).description;
+    if(d) return typeof d === "string" ? d : d.value;
+  } catch(e){}
+  try { return (await getJSON(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}`)).items?.[0].volumeInfo.description || ""; }
+  catch(e){ return ""; }
+}
+async function open_(id){
+  const b = books.find(x => x.id === id); if(!b) return;
+  current = b; $("#req").reset(); $("#reply").textContent = "";
+  $("#info").innerHTML = `${b.cover_url?.startsWith("https://") ? `<img src="${esc(b.cover_url)}" alt="" width="110">` : ""}
+    <h2>${esc(b.title)}</h2><p>${esc(b.authors)}</p>
+    <p class="mute">${esc([b.publisher, b.year, b.isbn && "ISBN "+b.isbn].filter(Boolean).join(" · "))}</p>
+    <p class="mute">${esc(b.subjects)}</p><p>${b.available ? "Available" : "Checked out right now"}</p>`;
+  $("#req").hidden = !b.available;
+  $("#desc").textContent = "Loading description…";
+  $("#dlg").showModal();
+  const text = await describe(b.isbn);
+  if(current === b) $("#desc").textContent = text || "No description available.";
+}
+$("#list").onclick = e => { const c = e.target.closest("[data-id]"); if(c) open_(c.dataset.id); };
+$("#list").onkeydown = e => { if(e.key === "Enter") $("#list").onclick(e); };
+$("#close").onclick = () => $("#dlg").close();
+$("#req").onsubmit = async e => {
+  e.preventDefault();
+  const f = new FormData(e.target), button = e.target.querySelector("button");
+  button.disabled = true;
+  const {data, error} = await db.rpc("library_request", {p_book:current.id, p_name:f.get("name"), p_email:f.get("email"), p_note:f.get("note")});
+  button.disabled = false;
+  if(data === "ok"){ $("#req").hidden = true; $("#reply").textContent = "Request sent. Prof. Hauselmann will be in touch if he can lend it."; }
+  else $("#reply").textContent = error ? "Your request couldn't be sent. Please try again later." : data;
+};
 load();
 </script>
 </body>
