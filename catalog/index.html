@@ -24,6 +24,15 @@ nav{display:flex;gap:8px;margin-bottom:12px}nav button{flex:1}nav .on{border-col
 dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;width:min(94vw,520px)}
 #msg{position:sticky;top:0;background:var(--accent);color:var(--bg);padding:8px 12px;border-radius:8px;z-index:2}
 [hidden]{display:none!important}
+.case{background:#3b2414;border:8px solid #6b4226;border-radius:6px;padding:0 6px;margin-bottom:12px}
+.row{display:flex;align-items:flex-end;gap:2px;height:206px;border-bottom:12px solid #8a5a33}
+.sp{position:relative;flex:none;padding:0;border:0;border-radius:4px 4px 1px 1px;cursor:pointer;overflow:hidden;font-family:Georgia,serif;box-shadow:inset 3px 0 rgba(255,255,255,.18),inset -6px 0 rgba(0,0,0,.28)}
+.sp b{position:absolute;left:0;right:0;top:10px;height:6px;border-block:2px solid #d9b45b}
+.sp .t{position:absolute;top:22px;bottom:50px;left:50%;transform:translateX(-50%);writing-mode:vertical-rl;font-size:12px;line-height:1.2;white-space:nowrap;overflow:hidden}
+.sp em{position:absolute;bottom:4px;left:2px;right:2px;background:#f3ead2;color:#24201b;font:8px/11px system-ui,sans-serif;font-style:normal;overflow:hidden;white-space:pre}
+.sp.on{transform:translateY(-10px);outline:2px solid #fff}
+.sp.out{opacity:.45}
+.toggle{display:flex;gap:8px;margin:8px 0}.toggle button{flex:1}.toggle [aria-pressed=true]{font-weight:700;border-width:2px}
 </style>
 </head>
 <body>
@@ -31,8 +40,10 @@ dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border
 <h1>Prof. Hauselmann's Library</h1>
 <p>Search by title, author or topic. Tap a book to learn more or ask to borrow it.</p>
 <input id="q" type="search" placeholder="Try a topic or author" aria-label="Search books">
+<div class="toggle"><button id="asList" aria-pressed="true">List view</button><button id="asShelf" aria-pressed="false">Shelf view</button></div>
 <p class="mute" id="count" role="status">Loading…</p>
 <div id="list"></div>
+<div id="shelves" hidden></div>
 </main>
 <dialog id="dlg">
   <div id="info"></div>
@@ -81,6 +92,46 @@ function withSections(list, card){
   return list.map(b => { const s = section(b), head = s !== last ? `<h2 style="font-size:1.05rem">${s}</h2>` : ""; last = s; return head + card(b); }).join("");
 }
 
+const COLORS = {C:"#5a4a2f",D:"#7a2e25",E:"#23395d",F:"#2f5233",H:"#4b2e5a",J:"#1f4d45",P:"#8c3b1f"};
+function spine(b, i){
+  const x = document.createElement("button"), p = callParts(b.call_number);
+  const w = 34 + [...b.title].reduce((n,c) => n + c.charCodeAt(0), 0) % 14;
+  x.className = "sp" + (!b.available ? " out" : ""); x.dataset.id = b.id;
+  x.style.cssText = `width:${w}px;height:${170 + (w*7)%28}px;color:#f6e8bd;background:${p && COLORS[p[0][0]] || "#4a4a52"}`;
+  x.setAttribute("aria-label", b.title);
+  x.innerHTML = '<b></b><span class="t"></span><em></em>';
+  x.querySelector(".t").textContent = b.title;
+  // spine label: class letters, number, first cutter
+  x.querySelector("em").textContent = p ? [p[0], p[1], p[2][0] ? "." + p[2][0] : ""].join("\n") : "?";
+  return {x, w};
+}
+function addCase(list, offset){
+  const room = $("#shelves").clientWidth - 30;
+  let row, used = room;
+  list.forEach((b, i) => {
+    const {x, w} = spine(b, offset + i);
+    if(used + w + 2 > room){
+      const c = document.createElement("div"); c.className = "case";
+      row = document.createElement("div"); row.className = "row"; c.append(row); $("#shelves").append(c); used = 0;
+    }
+    row.append(x); used += w + 2;
+  });
+}
+let shelfMode = false;
+function drawShelves(shown){
+  $("#shelves").innerHTML = '<p class="mute">Faded books are checked out.</p>';
+  const numbered = shown.filter(b => callParts(b.call_number)), rest = shown.filter(b => !callParts(b.call_number));
+  addCase(numbered, 0);
+  if(rest.length){
+    const h = document.createElement("h2"); h.textContent = "No call number yet"; h.style.fontSize = "1.05rem";
+    $("#shelves").append(h); addCase(rest, numbered.length);
+  }
+}
+function setView(shelf){
+  shelfMode = shelf; $("#list").hidden = shelf; $("#shelves").hidden = !shelf;
+  $("#asShelf").setAttribute("aria-pressed", shelf); $("#asList").setAttribute("aria-pressed", !shelf);
+  render();
+}
 function render(){
   const words = $("#q").value.toLowerCase().split(/\s+/).filter(Boolean);
   const shown = books.filter(b => { const t = [b.title,b.authors,b.subjects,b.call_number].join(" ").toLowerCase(); return words.every(w => t.includes(w)); });
@@ -90,6 +141,7 @@ function render(){
     <div class="mute">${esc(b.call_number)}</div>
     <div class="mute">${esc(b.subjects)}</div>
     <div class="${b.available?"mute":"late"}">${b.available?"Available":"Checked out"}</div></div></div>`);
+  if(shelfMode) drawShelves(shown);
 }
 async function load(){
   let all = [], from = 0, data, error;
@@ -101,6 +153,11 @@ async function load(){
   books = all.sort(byCall); render();
 }
 $("#q").oninput = render;
+$("#asList").onclick = () => setView(false);
+$("#asShelf").onclick = () => setView(true);
+$("#shelves").onclick = e => { const x = e.target.closest("[data-id]"); if(x) open_(x.dataset.id); };
+let width = innerWidth;
+onresize = () => { if(innerWidth !== width){ width = innerWidth; render(); } };
 
 // ----- Details and requests -----
 let current = null;
