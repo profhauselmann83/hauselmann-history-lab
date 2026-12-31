@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>My Bookshelf</title>
+<style>
+:root{--bg:#f7f4ee;--card:#fff;--ink:#24201b;--mute:#6d655a;--line:#ddd5c8}
+@media(prefers-color-scheme:dark){:root{--bg:#191715;--card:#24211e;--ink:#eee8df;--mute:#a89f92;--line:#3b362f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:16px 16px 190px}
+h1{font:600 1.6rem Georgia,serif;margin:4px 0 8px}
+a{color:inherit}
+select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%}
+.mute{color:var(--mute);font-size:.88rem}
+.case{background:#3b2414;border:8px solid #6b4226;border-radius:6px;padding:0 6px;margin-bottom:12px}
+.row{display:flex;align-items:flex-end;gap:2px;height:206px;border-bottom:12px solid #8a5a33}
+.sp{position:relative;flex:none;padding:0;border:0;border-radius:4px 4px 1px 1px;cursor:pointer;overflow:hidden;font-family:Georgia,serif;box-shadow:inset 3px 0 rgba(255,255,255,.18),inset -6px 0 rgba(0,0,0,.28)}
+.sp b{position:absolute;left:0;right:0;top:10px;height:6px;border-block:2px solid #d9b45b}
+.sp .t{position:absolute;top:22px;bottom:50px;left:50%;transform:translateX(-50%);writing-mode:vertical-rl;font-size:12px;line-height:1.2;white-space:nowrap;overflow:hidden}
+.sp em{position:absolute;bottom:4px;left:2px;right:2px;background:#f3ead2;color:#24201b;font:8px/11px system-ui,sans-serif;font-style:normal;overflow:hidden;white-space:pre}
+.sp.on{transform:translateY(-10px);outline:2px solid #fff}
+.sp.out{opacity:.45}
+#info{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 16px;max-height:40vh;overflow:auto}
+</style>
+</head>
+<body>
+<main>
+<h1>My Bookshelf</h1>
+<p><a href="../library/">Back to my library</a></p>
+<select id="loc" aria-label="Location"><option>Home office</option><option>Work office</option></select>
+<p class="mute" id="count" role="status">Loading…</p>
+<p class="mute">Shelve left to right, top to bottom. Faded books are checked out.</p>
+<div id="shelves"></div>
+</main>
+<div id="info" aria-live="polite">Tap a book to see where it goes.</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://bqrluqymscucvbiaaeai.supabase.co";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJxcmx1cXltc2N1Y3ZiaWFhZWFpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg2Njg4MTMsImV4cCI6MjA4NDI0NDgxM30.AVOjnQe_TDoWydE2wDP1_YftU1lBkYxcPuyQeZb8Nfs";   // public anon key
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth:{storageKey:"library-auth"}});
+// ----- Library of Congress order -----
+const CLASSES = {A:"General works",B:"Philosophy, psychology and religion",C:"Auxiliary sciences of history",D:"World and European history",E:"United States history",F:"U.S. local history and the Americas",G:"Geography and anthropology",H:"Social sciences",J:"Political science",K:"Law",L:"Education",M:"Music",N:"Fine arts",P:"Language and literature",Q:"Science",R:"Medicine",S:"Agriculture",T:"Technology",U:"Military science",V:"Naval science",Z:"Books and libraries"};
+function callParts(c){
+  const m = String(c||"").trim().toUpperCase().match(/^([A-Z]{1,3})\s*(\d+(?:\.\d+)?)(.*)$/);
+  return m && [m[1], Number(m[2]), m[3].split(/[\s.]+/).filter(Boolean)];
+}
+function byCall(a,b){
+  const x = callParts(a.call_number), y = callParts(b.call_number);
+  const title = () => String(a.title).localeCompare(String(b.title));
+  if(!x || !y) return x ? -1 : y ? 1 : title();   // no call number goes last
+  if(x[0] !== y[0]) return x[0] < y[0] ? -1 : 1;
+  if(x[1] !== y[1]) return x[1] - y[1];
+  for(let i=0; i<Math.max(x[2].length, y[2].length); i++){
+    const p = x[2][i] || "", q = y[2][i] || "";
+    // cutters (.F66) are decimals, so compare as text; years and volumes as numbers
+    const d = /^\d+$/.test(p) && /^\d+$/.test(q) ? p - q : p < q ? -1 : p > q ? 1 : 0;
+    if(d) return d;
+  }
+  return title();
+}
+const $ = s => document.querySelector(s);
+const COLORS = {C:"#5a4a2f",D:"#7a2e25",E:"#23395d",F:"#2f5233",H:"#4b2e5a",J:"#1f4d45",P:"#8c3b1f"};
+let books = [], ordered = [];
+const isOut = b => b.loans.some(l => !l.returned_on);
+
+function spine(b, i){
+  const x = document.createElement("button"), p = callParts(b.call_number);
+  const w = 34 + [...b.title].reduce((n,c) => n + c.charCodeAt(0), 0) % 14;
+  x.className = "sp" + (isOut(b) ? " out" : ""); x.dataset.i = i;
+  x.style.cssText = `width:${w}px;height:${170 + (w*7)%28}px;color:#f6e8bd;background:${p && COLORS[p[0][0]] || "#4a4a52"}`;
+  x.setAttribute("aria-label", b.title);
+  x.innerHTML = '<b></b><span class="t"></span><em></em>';
+  x.querySelector(".t").textContent = b.title;
+  // spine label: class letters, number, first cutter
+  x.querySelector("em").textContent = p ? [p[0], p[1], p[2][0] ? "." + p[2][0] : ""].join("\n") : "?";
+  return {x, w};
+}
+function addCase(list, offset){
+  const room = $("#shelves").clientWidth - 30;
+  let row, used = room;
+  list.forEach((b, i) => {
+    const {x, w} = spine(b, offset + i);
+    if(used + w + 2 > room){
+      const c = document.createElement("div"); c.className = "case";
+      row = document.createElement("div"); row.className = "row"; c.append(row); $("#shelves").append(c); used = 0;
+    }
+    row.append(x); used += w + 2;
+  });
+}
+function render(){
+  const here = books.filter(b => b.location === $("#loc").value);
+  const numbered = here.filter(b => callParts(b.call_number)).sort(byCall);
+  const rest = here.filter(b => !callParts(b.call_number)).sort(byCall);
+  ordered = [...numbered, ...rest];
+  $("#shelves").textContent = ""; $("#info").textContent = "Tap a book to see where it goes.";
+  $("#count").textContent = `${here.length} books, ${rest.length} without a call number`;
+  addCase(numbered, 0);
+  if(rest.length){
+    const h = document.createElement("h2"); h.textContent = "Needs a call number"; h.style.fontSize = "1.05rem";
+    $("#shelves").append(h); addCase(rest, numbered.length);
+  }
+}
+$("#shelves").onclick = e => {
+  const x = e.target.closest(".sp"); if(!x) return;
+  document.querySelectorAll(".sp.on").forEach(s => s.classList.remove("on")); x.classList.add("on");
+  const i = Number(x.dataset.i), b = ordered[i], numbered = !!callParts(b.call_number);
+  const near = j => ordered[j] && !!callParts(ordered[j].call_number) === numbered ? ordered[j].title : "";
+  const lines = [b.title, b.authors, b.call_number || "No call number. Add it in your library.",
+    numbered && (near(i-1) ? "After: " + near(i-1) : "First on the shelf"),
+    numbered && (near(i+1) ? "Before: " + near(i+1) : "Last on the shelf"),
+    isOut(b) && "Checked out"].filter(Boolean);
+  $("#info").textContent = "";
+  lines.forEach((t,n) => { const d = document.createElement("div"); d.textContent = t; if(!n) d.style.fontWeight = 600; $("#info").append(d); });
+};
+$("#loc").onchange = render;
+let width = innerWidth;
+onresize = () => { if(innerWidth !== width){ width = innerWidth; render(); } };
+
+async function load(){
+  const {data:{session}} = await db.auth.getSession();
+  if(!session){ $("#count").textContent = "Sign in on your library page first, then come back."; return; }
+  let all = [], from = 0, data, error;
+  do {
+    ({data, error} = await db.from("library_books").select("*, loans:library_loans(returned_on)").order("id").range(from, from+999));
+    if(error) return $("#count").textContent = error.message;
+    all = all.concat(data); from += 1000;
+  } while(data.length === 1000);
+  books = all; render();
+}
+load();
+</script>
+</body>
+</html>
