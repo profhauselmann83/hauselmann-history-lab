@@ -1,9 +1,9 @@
 /**
- * HIST C1001 — Reading notes (shared by all reading pages)
+ * HIST C1001 — Reading notes (shared by reading and primary source pages)
  * - Saves each .answer-area to this browser under its data-key
  * - Tracks progress and word counts
  * - generatePDF(): builds the notes PDF from the page's NOTES object
- *   (see week1/reading-2.html) and logs the download to Supabase
+ *   (see week1/primary-sources.html) and logs the download to Supabase
  */
 (function () {
   var areas = document.querySelectorAll('.answer-area');
@@ -50,7 +50,7 @@ function generatePDF() {
   try { student = JSON.parse(localStorage.getItem('histc1001_access_' + NOTES.week) || '{}'); } catch (e) {}
   try {
     var doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'letter' });
-    var M = 20, W = 215.9, USE = W - M * 2, y = 36, q = 0, blank = 0;
+    var M = 20, W = 215.9, USE = W - M * 2, y = 36, q = 0, blank = 0, where = [];
     function room(h) { if (y + h > 262) { doc.addPage(); y = M; } }
 
     doc.setFillColor(26, 21, 16); doc.rect(0, 0, W, 28, 'F');
@@ -69,7 +69,7 @@ function generatePDF() {
       part.labels.forEach(function (label, i) {
         var a = '';
         try { a = (localStorage.getItem(part.prefix + (i + 1)) || '').trim(); } catch (e) {}
-        if (!a) blank++;
+        if (!a) { blank++; if (where.indexOf(part.heading) < 0) where.push(part.heading); }
         room(16);
         doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(154, 111, 42);
         doc.text('Q' + (++q) + ' — ' + label, M, y); y += 5;
@@ -90,7 +90,7 @@ function generatePDF() {
         week_id: 'c1001-' + NOTES.week, filename: NOTES.file }).catch(function () {});
     } catch (e) {}
     status.textContent = blank
-      ? 'PDF saved, but ' + blank + ' of ' + q + ' answers are blank. Finish them and download again before you submit.'
+      ? 'PDF saved, but ' + blank + ' of ' + q + ' answers are blank (' + where.join('; ') + '). Finish them and download again before you submit.'
       : '✓ PDF saved. Upload it to Canvas to complete the assignment.';
   } catch (err) {
     status.textContent = 'Error generating the PDF. Reload the page and try again; your answers are saved.';
