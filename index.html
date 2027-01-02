@@ -232,23 +232,28 @@
         <p><strong>HIST 107:</strong> WORLD CIVILIZATION FROM THE 16TH CENTURY</p>
         <a href="https://docs.google.com/document/d/1dgozgeCLqttVl1MWcuxMZC_3DmZ3nRzeQzU-TGEpR6E/edit?usp=sharing" target="_blank" style="color: #3498db; text-decoration: none;">📄 View Syllabus</a>
 
+        <p><strong>HIST C1001 (Online):</strong> HISTORY OF THE U.S. TO 1877</p>
+        <div class="course-entry">
+            <button class="enter-course-btn" onclick="openModal('c1001')">🇺🇸 Enter Course</button>
+        </div>
+
         <p><strong>HIST C1002:</strong> HISTORY OF THE U.S. SINCE 1877</p>
         <div class="course-entry">
             <a href="#" style="color: #3498db; text-decoration: none;">📄 View Syllabus</a>
-            <button class="enter-course-btn" onclick="openModal()">🇺🇸 Enter Course</button>
+            <button class="enter-course-btn" onclick="openModal('c1002')">🇺🇸 Enter Course</button>
         </div>
 
     </div>
 
     <footer>
         <p>Prof. Hauselmann | hauselmannh@yosemite.edu | FND 120K | profhauselmann.org</p>
-        <p style="margin-top: 5px;"><a href="attendance/teacher.html">Attendance</a> · <a href="library/">My Library</a> · <a href="catalog/">Library Catalog</a> · <a href="submissions-dashboard.html">Submissions Dashboard</a> · <a href="hist102/online/progress/index.html">HIST C1002 Progress Dashboard</a> · <a href="hist102/online/instructor/index.html">HIST C1002 Course Map</a></p>
+        <p style="margin-top: 5px;"><a href="attendance/teacher.html">Attendance</a> · <a href="library/">My Library</a> · <a href="catalog/">Library Catalog</a> · <a href="submissions-dashboard.html">Submissions Dashboard</a> · <a href="HISTC1001/online/progress/index.html">HIST C1001 Progress Dashboard</a> · <a href="HISTC1001/online/instructor/index.html">HIST C1001 Course Map</a> · <a href="hist102/online/progress/index.html">HIST C1002 Progress Dashboard</a> · <a href="hist102/online/instructor/index.html">HIST C1002 Course Map</a></p>
     </footer>
 
     <!-- PASSWORD MODAL -->
     <div class="modal-overlay" id="modalOverlay">
         <div class="modal-box">
-            <h3>🇺🇸 HIST C1002 — Enter Course</h3>
+            <h3 id="modalTitle">🇺🇸 Enter Course</h3>
             <p>Enter the course password provided by your instructor.</p>
             <label class="modal-label" for="coursePassword">Course Password</label>
             <input
@@ -268,12 +273,17 @@
     </div>
 
     <script>
-        // ── Course password and destination ──
-        // To change the password, update the value below.
-        var COURSE_PASSWORD = 'mjchist102sp26';
-        var COURSE_URL      = 'hist102/online/index.html';  // path to your HIST C1002 landing page
+        // ── Course passwords and destinations ──
+        // To change a password, update the value below.
+        var COURSES = {
+            c1001: { title: 'HIST C1001', password: 'mjchist1001sp27', url: 'HISTC1001/online/index.html' },
+            c1002: { title: 'HIST C1002', password: 'mjchist102sp26',  url: 'hist102/online/index.html' }
+        };
+        var currentCourse = COURSES.c1002;
 
-        function openModal() {
+        function openModal(course) {
+            currentCourse = COURSES[course];
+            document.getElementById('modalTitle').textContent = '🇺🇸 ' + currentCourse.title + ' — Enter Course';
             document.getElementById('modalOverlay').classList.add('visible');
             document.getElementById('coursePassword').value = '';
             document.getElementById('coursePassword').classList.remove('error');
@@ -290,8 +300,8 @@
         function checkPassword() {
             var input = document.getElementById('coursePassword');
             var error = document.getElementById('modalError');
-            if (input.value === COURSE_PASSWORD) {
-                window.location.href = COURSE_URL;
+            if (input.value === currentCourse.password) {
+                window.location.href = currentCourse.url;
             } else {
                 input.classList.add('error');
                 error.classList.add('visible');
