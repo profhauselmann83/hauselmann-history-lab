@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Week 3 Unlock — Colonial Societies Review | HIST C1001</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,400;0,500;1,400&family=Playfair+Display:ital,wght@0,600;0,700;0,900;1,600;1,700&family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;0,8..60,600;1,8..60,300;1,8..60,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    .puzzle-wrap { max-width: 720px; margin: 0 auto; padding: 0 1.5rem 4rem; }
+
+    .pw-display { display: flex; gap: 12px; justify-content: center; margin: 2rem 0 0.5rem; }
+    .letter-box {
+      width: 58px; height: 70px;
+      border: 2px solid var(--rule-strong);
+      border-radius: 6px;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      background: var(--cream-dark);
+      transition: background 0.4s, border-color 0.4s;
+    }
+    .letter-box.revealed { background: var(--gold); border-color: var(--gold); }
+    .letter-box .ltr {
+      font-family: 'DM Mono', monospace;
+      font-size: 1.9rem; font-weight: 500;
+      color: var(--cream); opacity: 0;
+      transition: opacity 0.4s; line-height: 1;
+    }
+    .letter-box.revealed .ltr { opacity: 1; }
+    .letter-box .ltr-qnum {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.58rem; letter-spacing: 0.1em;
+      color: var(--ink-light); margin-top: 5px; text-transform: uppercase;
+    }
+    .letter-box.revealed .ltr-qnum { color: var(--cream-deep); }
+
+    .puzzle-prog-wrap {
+      background: var(--cream-deep); border-radius: 3px;
+      height: 5px; margin: 0.75rem 0 2.5rem; overflow: hidden;
+    }
+    .puzzle-prog-fill {
+      height: 100%; background: var(--gold); border-radius: 3px;
+      width: 0%; transition: width 0.4s ease;
+    }
+
+    .q-card {
+      background: #fff;
+      border: 1px solid var(--rule-strong);
+      border-left: 4px solid var(--rule-strong);
+      border-radius: 0 4px 4px 0;
+      padding: 1.4rem 1.6rem; margin-bottom: 1rem;
+      transition: border-left-color 0.3s;
+    }
+    .q-card.state-correct { border-left-color: var(--gold); }
+    .q-card.state-wrong   { border-left-color: var(--rust); animation: shake 0.3s ease; }
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      25%      { transform: translateX(-7px); }
+      75%      { transform: translateX(7px); }
+    }
+
+    .q-eyebrow {
+      font-family: 'DM Mono', monospace; font-size: 0.6rem;
+      letter-spacing: 0.15em; text-transform: uppercase;
+      color: var(--ink-light); margin-bottom: 0.6rem;
+    }
+    .q-eyebrow .unlock-tag { color: var(--gold); font-weight: 500; }
+
+    .q-text {
+      font-family: 'Playfair Display', serif; font-size: 1rem;
+      font-weight: 600; color: var(--ink); line-height: 1.5; margin-bottom: 1rem;
+    }
+
+    .q-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    @media(max-width: 560px) { .q-options { grid-template-columns: 1fr; } }
+
+    .opt-btn {
+      font-family: 'Source Serif 4', Georgia, serif; font-size: 0.88rem;
+      font-weight: 300; color: var(--ink); background: var(--cream);
+      border: 1px solid var(--rule-strong); border-radius: 3px;
+      padding: 0.7rem 0.9rem; text-align: left; cursor: pointer;
+      line-height: 1.5; transition: background 0.15s, border-color 0.15s;
+    }
+    .opt-btn:hover:not(:disabled) { background: var(--cream-dark); border-color: var(--gold); }
+    .opt-btn:disabled { cursor: default; }
+    .opt-btn.opt-correct { background: var(--gold); border-color: var(--gold); color: var(--cream); }
+    .opt-btn.opt-wrong   { background: #fdf4f2; border-color: var(--rust); color: var(--rust); }
+
+    .q-feedback {
+      display: none; font-family: 'Source Serif 4', Georgia, serif;
+      font-size: 0.86rem; font-weight: 300; line-height: 1.65;
+      margin-top: 0.9rem; padding: 0.75rem 1rem; border-radius: 3px;
+    }
+    .q-feedback.fb-correct {
+      display: block; background: rgba(154,111,42,0.08);
+      border-left: 3px solid var(--gold); color: var(--ink-mid);
+    }
+    .q-feedback.fb-wrong {
+      display: block; background: #fdf4f2;
+      border-left: 3px solid var(--rust); color: var(--ink-mid);
+    }
+
+    .victory-banner {
+      display: none; text-align: center;
+      border: 2px solid var(--gold); border-radius: 6px;
+      padding: 2.5rem 2rem; margin-top: 1.5rem; background: var(--cream-dark);
+    }
+    .victory-banner.show { display: block; }
+    .victory-eyebrow {
+      font-family: 'DM Mono', monospace; font-size: 0.62rem;
+      letter-spacing: 0.18em; text-transform: uppercase;
+      color: var(--gold); margin-bottom: 0.5rem;
+    }
+    .victory-title {
+      font-family: 'Playfair Display', serif; font-size: 1.5rem;
+      font-weight: 700; color: var(--ink); margin-bottom: 0.5rem;
+    }
+    .victory-code {
+      font-family: 'DM Mono', monospace; font-size: 2.4rem;
+      font-weight: 500; letter-spacing: 0.25em; color: var(--gold); margin: 0.75rem 0;
+    }
+    .victory-sub {
+      font-family: 'Source Serif 4', Georgia, serif; font-size: 0.92rem;
+      color: var(--ink-mid); margin-bottom: 1.5rem;
+    }
+    .victory-cta {
+      display: inline-block; font-family: 'DM Mono', monospace;
+      font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--cream); background: var(--ink); border: none; border-radius: 3px;
+      padding: 0.75rem 1.75rem; text-decoration: none; cursor: pointer; transition: background 0.2s;
+    }
+    @media (max-width:600px) { .pw-display { gap:6px; padding-left:8px; padding-right:8px; } .letter-box { width:auto; flex:1 1 0; min-width:0; } }
+    .victory-cta:hover { background: var(--gold); text-decoration: none; color: var(--cream); }
+  </style>
+</head>
+<body>
+
+<nav class="progress-strip">
+  <div class="progress-inner">
+    <span class="prog-step active"><span class="step-num">1</span> Unlock</span>
+    <span class="prog-step"><span class="step-num">2</span> Entry</span>
+    <span class="prog-step"><span class="step-num">3</span> Overview</span>
+    <span class="prog-step"><span class="step-num">4</span> Video</span>
+    <span class="prog-step"><span class="step-num">5</span> Reading 3.1</span>
+    <span class="prog-step"><span class="step-num">6</span> Reading 3.2</span>
+    <span class="prog-step"><span class="step-num">7</span> Primary Sources</span>
+  </div>
+</nav>
+
+<header class="page-header">
+  <div class="header-inner">
+    <div class="page-eyebrow">Week 3 &nbsp;&middot;&nbsp; Before You Begin</div>
+    <h1>Crack the Code</h1>
+    <p class="page-subtitle">A Colonial Societies Review &mdash; answer all seven to unlock your Week 3 access code</p>
+    <div class="header-chips">
+      <span class="chip chip-time">~10 min</span>
+      <span class="chip chip-site">Not graded</span>
+    </div>
+  </div>
+</header>
+
+<div class="puzzle-wrap">
+
+  <p style="font-family:'Source Serif 4',Georgia,serif; font-size:0.95rem; color:var(--ink-mid); line-height:1.75; margin-bottom:1.5rem;">
+    Before starting this week, let&rsquo;s make sure last week&rsquo;s history is still fresh. Each answer reveals one letter of your Week 3 access code. A wrong answer still reveals the letter, but read the feedback, because this material connects directly to what&rsquo;s coming. Already have the code? <a href="gate.html">Go to the Week 3 entry page</a>.
+  </p>
+
+  <div class="pw-display">
+    <div class="letter-box" id="lb-0"><span class="ltr">L</span><span class="ltr-qnum">Q1</span></div>
+    <div class="letter-box" id="lb-1"><span class="ltr">I</span><span class="ltr-qnum">Q2</span></div>
+    <div class="letter-box" id="lb-2"><span class="ltr">B</span><span class="ltr-qnum">Q3</span></div>
+    <div class="letter-box" id="lb-3"><span class="ltr">E</span><span class="ltr-qnum">Q4</span></div>
+    <div class="letter-box" id="lb-4"><span class="ltr">R</span><span class="ltr-qnum">Q5</span></div>
+    <div class="letter-box" id="lb-5"><span class="ltr">T</span><span class="ltr-qnum">Q6</span></div>
+    <div class="letter-box" id="lb-6"><span class="ltr">Y</span><span class="ltr-qnum">Q7</span></div>
+  </div>
+  <div class="puzzle-prog-wrap">
+    <div class="puzzle-prog-fill" id="prog-fill"></div>
+  </div>
+
+  <div id="questions-mount"></div>
+
+  <div class="victory-banner" id="victory">
+    <div class="victory-eyebrow">All seven letters unlocked</div>
+    <div class="victory-title">Your Week 3 Access Code</div>
+    <div class="victory-code">LIBERTY</div>
+    <p class="victory-sub">Enter this code on the next page when prompted. Write it down, in case you need to enter the week again.</p>
+    <a href="gate.html" class="victory-cta">Continue to Week 3 &rarr;</a>
+  </div>
+
+
+</div><!-- /.puzzle-wrap -->
+
+<script>
+(function() {
+  var QUESTIONS = [
+    {
+      "q": "What happened in New Mexico during the Pueblo Revolt of 1680?",
+      "opts": [
+        "Spain sold the colony to the French",
+        "Pueblo peoples drove the Spanish out of Santa Fe",
+        "Franciscan missionaries ended forced labor",
+        "Dutch traders captured the province"
+      ],
+      "answer": 1,
+      "feedback": "The Pueblo, led by Popé, pushed the Spanish out for more than a decade. Colonists in this week's readings were not the first people in North America to rise up against an empire."
+    },
+    {
+      "q": "How did Bacon's Rebellion (1676) affect slavery in Virginia?",
+      "opts": [
+        "It convinced planters to free their workers",
+        "It led England to ban the slave trade",
+        "It had no effect on labor in the colony",
+        "It pushed planters to rely on enslaved Africans instead of indentured servants"
+      ],
+      "answer": 3,
+      "feedback": "Planters feared more uprisings by poor and landless former servants, and slavery grew quickly. A century later, Virginians who enslaved people would lead a revolution for liberty."
+    },
+    {
+      "q": "What did John Winthrop mean when he called the colony a \"city upon a hill\"?",
+      "opts": [
+        "The whole world would be watching to see if it succeeded",
+        "It would be easy to defend from attack",
+        "It would grow rich from trade",
+        "It would be independent of England"
+      ],
+      "answer": 0,
+      "feedback": "Winthrop meant it as a duty and a warning. The idea that America was a special example to the world lived on, and you will hear echoes of it in the Revolution."
+    },
+    {
+      "q": "What did the 1621 treaty promise if either the Plymouth colonists or the Wampanoag were unjustly attacked?",
+      "opts": [
+        "The colonists would return to England",
+        "Each would stay neutral",
+        "Each would come to the other's aid",
+        "King James would send an army"
+      ],
+      "answer": 2,
+      "feedback": "It was an alliance for defense. Native nations kept using alliances to protect themselves, and during the Revolution they faced hard choices about which side to join."
+    },
+    {
+      "q": "What was the main purpose of the Navigation Acts?",
+      "opts": [
+        "To end smuggling by pirates",
+        "To let colonists trade with any nation",
+        "To raise money for colonial schools",
+        "To keep colonial trade under English control and profit"
+      ],
+      "answer": 3,
+      "feedback": "Britain enforced these laws loosely for decades. Colonists got used to running their own affairs, which is why tighter control after 1763 came as such a shock."
+    },
+    {
+      "q": "What made the Great Awakening different from older forms of worship?",
+      "opts": [
+        "It was led only by the Church of England",
+        "It stressed an emotional, personal experience of faith",
+        "It taught that reason should replace religion",
+        "It was limited to Massachusetts"
+      ],
+      "answer": 1,
+      "feedback": "Traveling preachers such as George Whitefield drew huge crowds across the colonies. This week you will read the revival's most famous sermon, by Jonathan Edwards."
+    },
+    {
+      "q": "What was one result of the French and Indian War, which ended in 1763?",
+      "opts": [
+        "Britain gained control of most of North America east of the Mississippi",
+        "France took control of New England",
+        "The colonies won their independence",
+        "Spain and France divided Canada"
+      ],
+      "answer": 0,
+      "feedback": "Victory made Britain the leading power in North America, but it was very expensive. How to pay for it is where this week's story begins."
+    }
+  ];
+
+  var answered = [false, false, false, false, false, false, false];
+
+  function revealLetter(i) {
+    document.getElementById('lb-' + i).classList.add('revealed');
+  }
+
+  function updateProgress() {
+    var count = answered.filter(Boolean).length;
+    document.getElementById('prog-fill').style.width = (count / QUESTIONS.length * 100) + '%';
+    if (count === QUESTIONS.length) {
+      setTimeout(function() {
+        var v = document.getElementById('victory');
+        v.classList.add('show');
+        v.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 600);
+    }
+  }
+
+  function handleAnswer(qi, chosen) {
+    if (answered[qi]) return;
+    var q = QUESTIONS[qi];
+    var optsEl = document.getElementById('opts-' + qi);
+    var btns = optsEl.querySelectorAll('button');
+    var fbEl = document.getElementById('fb-' + qi);
+    var card = document.getElementById('qcard-' + qi);
+
+    btns.forEach(function(b) { b.disabled = true; });
+
+    if (chosen === q.answer) {
+      btns[chosen].classList.add('opt-correct');
+      card.classList.add('state-correct');
+      fbEl.className = 'q-feedback fb-correct';
+      fbEl.textContent = q.feedback;
+    } else {
+      btns[chosen].classList.add('opt-wrong');
+      btns[q.answer].classList.add('opt-correct');
+      card.classList.add('state-wrong');
+      fbEl.className = 'q-feedback fb-wrong';
+      fbEl.textContent = 'Not quite — the correct answer is highlighted above. ' + q.feedback;
+      setTimeout(function() { card.classList.remove('state-wrong'); }, 400);
+    }
+
+    answered[qi] = true;
+    revealLetter(qi);
+    updateProgress();
+  }
+
+  window.handleAnswer = handleAnswer;
+
+  function buildQuestions() {
+    var mount = document.getElementById('questions-mount');
+    QUESTIONS.forEach(function(q, i) {
+      var card = document.createElement('div');
+      card.className = 'q-card';
+      card.id = 'qcard-' + i;
+
+      var eyebrow = document.createElement('p');
+      eyebrow.className = 'q-eyebrow';
+      eyebrow.innerHTML = 'Question ' + (i + 1) + ' &nbsp;&middot;&nbsp; <span class="unlock-tag">unlocks letter ' + (i + 1) + '</span>';
+
+      var qtext = document.createElement('p');
+      qtext.className = 'q-text';
+      qtext.textContent = q.q;
+
+      var optsDiv = document.createElement('div');
+      optsDiv.className = 'q-options';
+      optsDiv.id = 'opts-' + i;
+
+      q.opts.forEach(function(opt, j) {
+        var btn = document.createElement('button');
+        btn.className = 'opt-btn';
+        btn.textContent = opt;
+        btn.setAttribute('onclick', 'handleAnswer(' + i + ',' + j + ')');
+        optsDiv.appendChild(btn);
+      });
+
+      var fb = document.createElement('div');
+      fb.className = 'q-feedback';
+      fb.id = 'fb-' + i;
+
+      card.appendChild(eyebrow);
+      card.appendChild(qtext);
+      card.appendChild(optsDiv);
+      card.appendChild(fb);
+      mount.appendChild(card);
+    });
+  }
+
+  buildQuestions();
+})();
+</script>
+</body>
+</html>
