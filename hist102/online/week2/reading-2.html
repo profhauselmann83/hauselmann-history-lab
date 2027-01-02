@@ -6,7 +6,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Reading 3.2 — Westward Migration | HIST C1002</title>
   <link rel="stylesheet" href="../style.css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
     .reading-body {  }
     .reading-nav { position:sticky; top:42px; background:var(--cream); border-bottom:1px solid var(--rule-strong); z-index:100; }
@@ -115,7 +114,7 @@
     <a class="prog-step done" href="video.html"><span class="step-num">&#10003;</span> Video Lecture</a>
     <a class="prog-step done" href="reading-1.html"><span class="step-num">&#10003;</span> Reading 3.1</a>
     <a class="prog-step active" href="reading-2.html"><span class="step-num">4</span> Reading 3.2</a>
-    <a class="prog-step" href="primary-sources.html"><span class="step-num">5</span> Canvas: Discussion</a>
+    <a class="prog-step" href="primary-sources.html"><span class="step-num">5</span> Primary Sources</a>
   </div>
 </nav>
 
@@ -712,9 +711,9 @@ Don't fence me in.<br></p>
       <div class="sidebar-card" style="background:rgba(61,96,83,0.05);border-color:rgba(61,96,83,0.25)">
         <h4 style="color:var(--sage)">Final Step</h4>
         <ul>
-          <li>Download your PDF below</li>
-          <li>Includes all 14 answers</li>
-          <li>Includes your 12 sets of notes</li>
+          <li>Answer the Primary Sources questions</li>
+          <li>Download your PDF on that page</li>
+          <li>Includes your answers and notes from both readings</li>
           <li>Submit PDF to Canvas</li>
           <li>Due Sunday 11:59 PM</li>
         </ul>
@@ -722,13 +721,9 @@ Don't fence me in.<br></p>
     </aside>
   </div><!-- /reading-layout -->
 
-  <!-- PDF Download -->
-  <div class="pdf-section" style="margin-top:2.5rem;">
-    <div class="pdf-section-label">Final Step &mdash; Complete Notes</div>
-    <h3>Download Your Reading Notes PDF</h3>
-    <p>This compiles all 14 answers <strong>and</strong> your 12 sets of personal notes from Readings 3.1 and 3.2 into a single formatted document. Each question answer is followed by your notes for that section. Save it and submit it to Canvas by Sunday at 11:59 PM.</p>
-    <button class="pdf-btn" id="pdfBtn" onclick="generatePDF()">&#x2193; &nbsp; Download Reading Notes PDF</button>
-    <div class="pdf-msg" id="pdfMsg"></div>
+  <div class="callout callout-task" style="margin-top:2.5rem;">
+    <span class="callout-label">Next: Primary Sources</span>
+    Your answers and notes are saved. Continue to the <strong>Primary Sources</strong> page to read six documents and answer the questions under each one. You'll download everything from this week as one PDF at the end of that page.
   </div>
 
   <div class="license-box">
@@ -754,50 +749,6 @@ const N_KEYS = {
   n_1:'hist102_w2_r2_n1', n_2:'hist102_w2_r2_n2', n_3:'hist102_w2_r2_n3',
   n_4:'hist102_w2_r2_n4', n_5:'hist102_w2_r2_n5', n_6:'hist102_w2_r2_n6'
 };
-const R1_KEYS = {
-  q_1:'hist102_w2_r1_q1', q_2:'hist102_w2_r1_q2', q_3:'hist102_w2_r1_q3',
-  q_4:'hist102_w2_r1_q4', q_5:'hist102_w2_r1_q5', q_6:'hist102_w2_r1_q6',
-  vq_1:'hist102_w2_r1_vq1'
-};
-const R1_N_KEYS = {
-  n_1:'hist102_w2_r1_n1', n_2:'hist102_w2_r1_n2', n_3:'hist102_w2_r1_n3',
-  n_4:'hist102_w2_r1_n4', n_5:'hist102_w2_r1_n5', n_6:'hist102_w2_r1_n6'
-};
-const Q_LABELS_R1 = [
-  'Q1 — Invention and Industrial Transformation',
-  'Q2 — Robber Barons or Captains of Industry?',
-  'Q3 — Workers and the Limits of Organizing',
-  'Q4 — Consumerism and Inequality',
-  'Q5 — Gilded Age Politics and the "Money Question"',
-  'Q6 — The Populist Movement',
-  'Video Response — Populism'
-];
-const N_LABELS_R1 = [
-  'My Notes — 18.1 Inventors of the Age',
-  'My Notes — 18.2 Rise of Big Business',
-  'My Notes — 18.3 Labor',
-  'My Notes — 18.4 Consumer Culture',
-  'My Notes — 20.2 Gilded Age Politics',
-  'My Notes — 20.3 The Populist Movement'
-];
-const Q_LABELS_R2 = [
-  'Q7 — Manifest Destiny and Its Contradictions',
-  'Q8 — The Reality of Homesteading',
-  'Q9 — Gold, Cattle, and the Myth of the West',
-  'Q10 — Native Americans and U.S. Expansion',
-  'Q11 — The Diverse West',
-  'Q12 — Connecting the Readings',
-  'Video Response — Federal Indian Policy'
-];
-const N_LABELS_R2 = [
-  'My Notes — 17.1 Manifest Destiny',
-  'My Notes — 17.2 Homesteading',
-  'My Notes — 17.3 Gold & Cattle',
-  'My Notes — 17.4 Native Americans',
-  'My Notes — The Diverse West',
-  'My Notes — Synthesis'
-];
-
 function countWords(s){ return s.trim()==='' ? 0 : s.trim().split(/\s+/).length; }
 
 function updateWordCount(ta){
@@ -849,180 +800,6 @@ document.querySelectorAll('.answer-area, .notes-area').forEach(ta=>{
 
 loadAnswers();
 
-// ── PDF Generation ──────────────────────────────────────────
-function generatePDF(){
-  var btn = document.getElementById('pdfBtn');
-  btn.disabled = true;
-  btn.textContent = 'Generating PDF\u2026';
-
-  var storedName = 'Student', storedWnum = '';
-  try {
-    var token = JSON.parse(localStorage.getItem('hist102_access_w2') || '{}');
-    if(token.name) storedName = token.name;
-    if(token.wnum) storedWnum = token.wnum;
-  } catch(e){}
-
-  // Collect R1 answers + notes from localStorage
-  var r1Answers = {}, r1Notes = {};
-  ['q_1','q_2','q_3','q_4','q_5','q_6','vq_1'].forEach(function(qId){
-    try{ r1Answers[qId] = localStorage.getItem(R1_KEYS[qId]) || ''; }catch(e){ r1Answers[qId]=''; }
-  });
-  ['n_1','n_2','n_3','n_4','n_5','n_6'].forEach(function(nId){
-    try{ r1Notes[nId] = localStorage.getItem(R1_N_KEYS[nId]) || ''; }catch(e){ r1Notes[nId]=''; }
-  });
-
-  // Collect R2 answers + notes from current page (fall back to localStorage)
-  var r2Answers = {}, r2Notes = {};
-  ['q_1','q_2','q_3','q_4','q_5','q_6','vq_2'].forEach(function(qId){
-    var el = document.getElementById(qId);
-    r2Answers[qId] = el ? el.value : '';
-    if(!r2Answers[qId]){ try{ r2Answers[qId] = localStorage.getItem(LS_KEYS[qId]) || ''; }catch(e){} }
-  });
-  ['n_1','n_2','n_3','n_4','n_5','n_6'].forEach(function(nId){
-    var el = document.getElementById(nId);
-    r2Notes[nId] = el ? el.value : '';
-    if(!r2Notes[nId]){ try{ r2Notes[nId] = localStorage.getItem(N_KEYS[nId]) || ''; }catch(e){} }
-  });
-
-  // Stats
-  var allAnswers = [];
-  ['q_1','q_2','q_3','q_4','q_5','q_6','vq_1'].forEach(function(qId){ allAnswers.push(r1Answers[qId]); });
-  ['q_1','q_2','q_3','q_4','q_5','q_6','vq_2'].forEach(function(qId){ allAnswers.push(r2Answers[qId]); });
-  var totalAnswered = 0, shortCount = 0;
-  allAnswers.forEach(function(a){
-    var words = a.trim() ? a.trim().split(/\s+/).length : 0;
-    if(words >= 10) totalAnswered++;
-    if(words > 0 && words < 10) shortCount++;
-  });
-  var allComplete = (totalAnswered === 14);
-
-  try {
-    var { jsPDF } = window.jspdf;
-    var doc   = new jsPDF({ unit:'pt', format:'letter' });
-    var margin = 60;
-    var pageW  = doc.internal.pageSize.getWidth();
-    var pageH  = doc.internal.pageSize.getHeight();
-    var maxW   = pageW - margin * 2;
-    var y      = margin;
-
-    function checkPage(needed){
-      if(y + needed > pageH - margin){ doc.addPage(); y = margin; }
-    }
-    function addText(text, fontSize, style, color, lineH){
-      doc.setFontSize(fontSize);
-      doc.setFont('times', style || 'normal');
-      if(color) doc.setTextColor(color[0],color[1],color[2]);
-      else doc.setTextColor(30,21,16);
-      var lines = doc.splitTextToSize(text, maxW);
-      checkPage(lines.length * (lineH || fontSize * 1.3));
-      doc.text(lines, margin, y);
-      y += lines.length * (lineH || fontSize * 1.3);
-    }
-    function addIndentedText(text, fontSize, style, color, lineH){
-      var indent = margin + 16;
-      var indentW = maxW - 16;
-      doc.setFontSize(fontSize);
-      doc.setFont('times', style || 'normal');
-      if(color) doc.setTextColor(color[0],color[1],color[2]);
-      else doc.setTextColor(30,21,16);
-      var lines = doc.splitTextToSize(text, indentW);
-      checkPage(lines.length * (lineH || fontSize * 1.3));
-      doc.text(lines, indent, y);
-      y += lines.length * (lineH || fontSize * 1.3);
-    }
-
-    // Cover header
-    doc.setFillColor(26,21,16);
-    doc.rect(0,0,pageW,80,'F');
-    doc.setFontSize(18); doc.setFont('times','bold'); doc.setTextColor(247,242,232);
-    doc.text('HIST C1002 \u2014 US History After 1877', margin, 32);
-    doc.setFontSize(12); doc.setFont('times','normal'); doc.setTextColor(200,146,42);
-    doc.text('Week 2 Reading Notes  \u00B7  The Gilded Age and Industrialization', margin, 52);
-    doc.setTextColor(107,94,80);
-    doc.text(storedName + (storedWnum ? '  \u00B7  '+storedWnum : '') + '  \u00B7  Generated '+new Date().toLocaleDateString(), margin, 68);
-    y = 100;
-
-    // Reading 3.1
-    addText('Reading 3.1 \u2014 Capitalism, Labor, and Populism (OpenStax Ch. 18 & 20)', 14, 'bold', [154,111,42]);
-    y += 6;
-    Q_LABELS_R1.forEach(function(label, i){
-      var qId = i < 6 ? 'q_'+(i+1) : 'vq_1';
-      var answer = r1Answers[qId] || '(no answer entered)';
-      var note   = (i < 6) ? (r1Notes['n_'+(i+1)] || '') : '';
-      checkPage(60);
-      doc.setDrawColor(224,213,190); doc.line(margin, y, pageW-margin, y); y += 10;
-      addText(label, 10, 'bold', [61,96,83]); y += 2;
-      addText(answer, 10, 'normal', [30,21,16], 14); y += 6;
-      if(note){
-        addText(N_LABELS_R1[i], 9, 'bold', [30,68,136]); y += 1;
-        addIndentedText(note, 9, 'italic', [58,80,110], 13); y += 6;
-      }
-      y += 6;
-    });
-
-    y += 10; checkPage(30);
-    doc.setDrawColor(154,111,42); doc.line(margin,y,pageW-margin,y); y += 20;
-
-    // Reading 3.2
-    addText('Reading 3.2 \u2014 Westward Migration (OpenStax Ch. 17)', 14, 'bold', [154,111,42]);
-    y += 6;
-    Q_LABELS_R2.forEach(function(label, i){
-      var qId = i < 6 ? 'q_'+(i+1) : 'vq_2';
-      var answer = r2Answers[qId] || '(no answer entered)';
-      var note   = (i < 6) ? (r2Notes['n_'+(i+1)] || '') : '';
-      checkPage(60);
-      doc.setDrawColor(224,213,190); doc.line(margin, y, pageW-margin, y); y += 10;
-      addText(label, 10, 'bold', [61,96,83]); y += 2;
-      addText(answer, 10, 'normal', [30,21,16], 14); y += 6;
-      if(note){
-        addText(N_LABELS_R2[i], 9, 'bold', [30,68,136]); y += 1;
-        addIndentedText(note, 9, 'italic', [58,80,110], 13); y += 6;
-      }
-      y += 6;
-    });
-
-    // Footer
-    y += 20; checkPage(40);
-    doc.setDrawColor(26,21,16); doc.line(margin,y,pageW-margin,y); y += 14;
-    doc.setFontSize(8); doc.setFont('times','normal'); doc.setTextColor(107,94,80);
-    doc.text(totalAnswered+'/14 questions answered  \u00B7  profhauselmann.org  \u00B7  HIST C1002 Spring 2027', margin, y);
-
-    var filename = 'HISTC1002_W2_ReadingNotes_'+(storedWnum||'student')+'.pdf';
-    doc.save(filename);
-
-    // Log to Supabase
-    try{ sbInsert('pdf_downloads',{ student_name:storedName, student_w_num:storedWnum, week_id:'w2', answers_count:totalAnswered, filename:filename }); }catch(e){}
-
-    try{
-      var sub = { student_name:storedName, student_w_num:storedWnum, week_id:'w2', total_questions:totalAnswered, questions_short:shortCount, all_complete:allComplete };
-      ['q_1','q_2','q_3','q_4','q_5','q_6'].forEach(function(qId,i){
-        var n = i+1;
-        var words = r1Answers[qId].trim() ? r1Answers[qId].trim().split(/\s+/).length : 0;
-        sub['r1_q'+n+'_answer'] = r1Answers[qId];
-        sub['r1_q'+n+'_words']  = words;
-      });
-      ['q_1','q_2','q_3','q_4','q_5','q_6'].forEach(function(qId,i){
-        var n = i+1;
-        var words = r2Answers[qId].trim() ? r2Answers[qId].trim().split(/\s+/).length : 0;
-        sub['r2_q'+n+'_answer'] = r2Answers[qId];
-        sub['r2_q'+n+'_words']  = words;
-      });
-      sbInsert('reading_submissions', sub);
-    }catch(e){}
-
-    var msgEl = document.getElementById('pdfMsg');
-    msgEl.textContent = '\u2713 PDF downloaded \u2014 '+totalAnswered+'/14 questions answered. Submit it to Canvas by Sunday at 11:59 PM.';
-    msgEl.classList.add('visible');
-    btn.disabled = false;
-    btn.textContent = '\u2193  Download Reading Notes PDF';
-
-  } catch(err){
-    console.error('PDF error:', err);
-    btn.disabled = false;
-    btn.textContent = '\u2193  Download Reading Notes PDF';
-    alert('PDF generation failed. Please try again or contact Prof. Hauselmann.');
-  }
-}
 </script>
 <script src="../supabase-config.js"></script>
 <script>

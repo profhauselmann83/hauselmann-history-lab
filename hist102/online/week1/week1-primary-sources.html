@@ -206,7 +206,79 @@
     transition: background 0.2s;
   }
   .canvas-go-btn:hover { background: #163570; text-decoration: none; }
+.question-item { margin-bottom:1.5rem; }
+.question-item:last-child { margin-bottom:0; }
+.question-text { font-family:'Playfair Display',serif; font-size:0.97rem; font-weight:600; color:var(--ink); margin-bottom:0.5rem; line-height:1.45; }
+.answer-requirement { font-size:0.78rem; color:var(--ink-light); font-style:italic; margin-bottom:0.6rem; display:flex; gap:1rem; flex-wrap:wrap; align-items:center; }
+.req-tag { font-family:'DM Mono',monospace; font-size:0.6rem; font-style:normal; letter-spacing:0.08em; text-transform:uppercase; color:var(--rust); background:rgba(140,58,30,0.07); border:1px solid rgba(140,58,30,0.2); border-radius:2px; padding:0.1rem 0.4rem; }
+.answer-area { width:100%; min-height:110px; padding:0.75rem 1rem; border:1px solid var(--rule-strong); border-radius:3px; background:var(--cream); font-family:'Source Serif 4',Georgia,serif; font-size:0.92rem; font-weight:300; color:var(--ink); line-height:1.7; resize:vertical; transition:border-color .2s,box-shadow .2s; -webkit-user-select:text; user-select:text; }
+.answer-area:focus { outline:none; border-color:var(--gold); box-shadow:0 0 0 3px rgba(154,111,42,0.1); }
+.answer-area::placeholder { color:var(--ink-light); opacity:0.6; font-style:italic; }
+.answer-meta { display:flex; justify-content:space-between; align-items:center; margin-top:0.4rem; }
+.word-count { font-family:'DM Mono',monospace; font-size:0.62rem; letter-spacing:0.08em; color:var(--ink-light); }
+.word-count.low { color:var(--rust); }
+.word-count.good { color:var(--sage); }
+.save-indicator { font-family:'DM Mono',monospace; font-size:0.58rem; letter-spacing:0.08em; color:var(--sage); opacity:0; transition:opacity .3s; }
+.save-indicator.visible { opacity:1; }
+.question-text { display:block; }
+.answer-area { box-sizing:border-box; }
+.notes-progress { background:var(--cream-dark); border:1px solid var(--rule-strong); border-radius:4px; padding:0.9rem 1.25rem; margin-bottom:2rem; display:flex; align-items:center; gap:1rem; }
+.notes-progress-bar-wrap { flex:1; height:6px; background:var(--cream-deep); border-radius:3px; overflow:hidden; }
+.notes-progress-bar { height:100%; background:var(--gold); border-radius:3px; transition:width .4s ease; width:0%; }
+.notes-progress-label { font-family:'DM Mono',monospace; font-size:0.62rem; letter-spacing:0.08em; white-space:nowrap; color:var(--ink-light); }
+@media(max-width:480px){ .notes-progress { flex-wrap:wrap; } }
+.submit-section {
+  background: var(--cream-dark);
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+  padding: 1.75rem 2rem;
+  margin: 2.5rem 0;
+}
+.submit-section h3 {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 0.4rem;
+}
+.submit-section p {
+  font-size: 0.9rem;
+  color: var(--ink-mid);
+  margin-bottom: 1.25rem;
+  line-height: 1.65;
+}
+.pdf-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: var(--ink);
+  color: var(--cream);
+  font-family: 'DM Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.75rem 1.4rem;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.2s;
+  margin-right: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+.pdf-btn:hover { background: var(--ink-mid); }
+.pdf-btn-icon { font-size: 1rem; }
+.pdf-status {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  color: var(--sage);
+  margin-top: 0.5rem;
+  min-height: 1.2em;
+}
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body>
 
@@ -243,6 +315,14 @@
   <p class="intro-text">After the defeat of the Confederacy in 1865, a fundamental question confronted the nation: on what terms, and under what conditions, would formerly enslaved people become full citizens? The three documents below place you at the center of that debate. Thaddeus Stevens, leader of the Radical Republicans in Congress, argued that genuine freedom required land, economic independence, and the vote &mdash; and that the federal government was obligated to provide them. Andrew Johnson, the sitting president, countered that the federal government had no such authority, that the formerly enslaved had already been given a "fair start," and that Radical Republican proposals amounted to unconstitutional tyranny.</p>
 
   <p class="intro-text">Read each document closely. Pay attention not only to <em>what</em> is being argued, but <em>how</em> &mdash; the language, the audience, the setting, and what each speaker is trying to accomplish.</p>
+
+  <p class="intro-text">Answer the questions under each document. Your answers save in this browser, just like your reading notes, and go into the same PDF.</p>
+
+  <div class="notes-progress">
+    <span class="notes-progress-label">Source Notes</span>
+    <div class="notes-progress-bar-wrap"><div class="notes-progress-bar" id="progressBar"></div></div>
+    <span class="notes-progress-label" id="progressLabel">0 of 12 answered</span>
+  </div>
 
   <div class="callout callout-note">
     <span class="callout-label">As You Read, Keep These Questions in Mind</span>
@@ -302,13 +382,32 @@
     </div>
 
     <div class="guiding-qs">
-      <div class="gq-label">Guiding Questions</div>
-      <ol>
-        <li>Stevens opens by framing confiscation as a legal right of the conqueror. How does this framing affect the rest of his argument? Is it primarily a moral argument, a legal argument, or both?</li>
-        <li>Based on this document, identify three specific policies Stevens proposed for Reconstruction. What is his reasoning for each?</li>
-        <li>Stevens says land is "far more valuable than the immediate right of suffrage, though both are their due." What does this prioritization reveal about his understanding of what freedom actually requires?</li>
-        <li>Given what you know from the textbook (Ch. 16) about conditions in the South in 1867, how does that context change how you read Stevens's warnings about violence?</li>
-      </ol>
+      <div class="gq-label">Guiding Questions &mdash; Your Responses</div>
+        <div class="question-item">
+          <label class="question-text" for="sa_q1">1. Stevens opens by framing confiscation as a legal right of the conqueror. How does this framing affect the rest of his argument? Is it primarily a moral argument, a legal argument, or both?</label>
+          <div class="answer-requirement"><span>2&ndash;3 sentences</span><span class="req-tag">Point to the text</span></div>
+          <textarea class="answer-area" id="sa_q1" data-key="hist102_w1_sa_q1" data-part="Document A — Thaddeus Stevens" data-label="A Legal or a Moral Argument" placeholder="Answer in your own words. Mention a detail or short quote from the source."></textarea>
+          <div class="answer-meta"><span class="word-count" id="wc_sa_q1">0 words</span><span class="save-indicator" id="si_sa_q1">&#10003; Saved</span></div>
+        </div>
+        <div class="question-item">
+          <label class="question-text" for="sa_q2">2. Based on this document, identify three specific policies Stevens proposed for Reconstruction. What is his reasoning for each?</label>
+          <div class="answer-requirement"><span>2&ndash;3 sentences</span><span class="req-tag">Point to the text</span></div>
+          <textarea class="answer-area" id="sa_q2" data-key="hist102_w1_sa_q2" data-part="Document A — Thaddeus Stevens" data-label="Three Policies" placeholder="Answer in your own words. Mention a detail or short quote from the source."></textarea>
+          <div class="answer-meta"><span class="word-count" id="wc_sa_q2">0 words</span><span class="save-indicator" id="si_sa_q2">&#10003; Saved</span></div>
+        </div>
+        <div class="question-item">
+          <label class="question-text" for="sa_q3">3. Stevens says land is "far more valuable than the immediate right of suffrage, though both are their due." What does this prioritization reveal about his understanding of what freedom actually requires?</label>
+          <div class="answer-requirement"><span>2&ndash;3 sentences</span><span class="req-tag">Point to the text</span></div>
+          <textarea class="answer-area" id="sa_q3" data-key="hist102_w1_sa_q3" data-part="Document A — Thaddeus Stevens" data-label="Land Before the Vote" placeholder="Answer in your own words. Mention a detail or short quote from the source."></textarea>
+          <div class="answer-meta"><span class="word-count" id="wc_sa_q3">0 words</span><span class="save-indicator" id="si_sa_q3">&#10003; Saved</span></div>
+        </div>
+        <div class="question-item">
+          <label class="question-text" for="sa_q4">4. Given what you know from the textbook (Ch. 16) about conditions in the South in 1867, how does that context change how you read Stevens's warnings about violence?</label>
+          <div class="answer-requirement"><span>2&ndash;3 sentences</span><span class="req-tag">Point to the text</span></div>
+          <textarea class="answer-area" id="sa_q4" data-key="hist102_w1_sa_q4" data-part="Document A — Thaddeus Stevens" data-label="Warnings About Violence" placeholder="Answer in your own words. Mention a detail or short quote from the source."></textarea>
+          <div class="answer-meta"><span class="word-count" id="wc_sa_q4">0 words</span><span class="save-indicator" id="si_sa_q4">&#10003; Saved</span></div>
+        </div>
+
     </div>
   </div>
 
@@ -360,13 +459,32 @@
     </div>
 
     <div class="guiding-qs">
-      <div class="gq-label">Guiding Questions</div>
-      <ol>
-        <li>This speech was delivered at a campaign rally where the crowd was heckling Johnson throughout. How does the setting shape what Johnson says &mdash; and how he says it? What would this speech look like if it had been a prepared address to Congress instead?</li>
-        <li>Johnson says the formerly enslaved were given "an equal chance and a fair start." Based on what you've read in the textbook (Ch. 16), is this an accurate description of conditions in the South in 1866? What evidence would you use to challenge or support his claim?</li>
-        <li>Johnson describes Congress as "factious, domineering, tyrannical" and invokes God and personal sacrifice. What rhetorical strategies is he using &mdash; and why might they appeal (or not appeal) to a Northern audience in 1866?</li>
-        <li>Notice that Johnson argues against the Freedmen's Bureau on cost grounds ($12 million). Is this a principled argument, a practical argument, or a rhetorical move? How does it compare to Stevens's use of numbers?</li>
-      </ol>
+      <div class="gq-label">Guiding Questions &mdash; Your Responses</div>
+        <div class="question-item">
+          <label class="question-text" for="sb_q1">1. This speech was delivered at a campaign rally where the crowd was heckling Johnson throughout. How does the setting shape what Johnson says &mdash; and how he says it? What would this speech look like if it had been a prepared address to Congress instead?</label>
+          <div class="answer-requirement"><span>2&ndash;3 sentences</span><span class="req-tag">Point to the text</span></div>
+          <textarea class="answer-area" id="sb_q1" data-key="hist102_w1_sb_q1" data-part="Document B — Johnson, Campaign Speech" data-label="Speaking to a Hostile Crowd" placeholder="Answer in your own words. Mention a detail or short quote from the source."></textarea>
+          <div class="answer-meta"><span class="word-count" id="wc_sb_q1">0 words</span><span class="save-indicator" id="si_sb_q1">&#10003; Saved</span></div>
+        </div>
+        <div class="question-item">
+          <label class="question-text" for="sb_q2">2. Johnson says the formerly enslaved were given "an equal chance and a fair start." Based on what you've read in the textbook (Ch. 16), is this an accurate description of conditions in the South in 1866? What evidence would you use to challenge or support his claim?</label>
+          <div class="answer-requirement"><span>2&ndash;3 sentences</span><span class="req-tag">Point to the text</span></div>
+          <textarea class="answer-area" id="sb_q2" data-key="hist102_w1_sb_q2" data-part="Document B — Johnson, Campaign Speech" data-label="&quot;An Equal Chance and a Fair Start&quot;" placeholder="Answer in your own words. Mention a detail or short quote from the source."></textarea>
+          <div class="answer-meta"><span class="word-count" id="wc_sb_q2">0 words</span><span class="save-indicator" id="si_sb_q2">&#10003; Saved</span></div>
+        </div>
+        <div class="question-item">
+          <label class="question-text" for="sb_q3">3. Johnson describes Congress as "factious, domineering, tyrannical" and invokes God and personal sacrifice. What rhetorical strategies is he using &mdash; and why might they appeal (or not appeal) to a Northern audience in 1866?</label>
+          <div class="answer-requirement"><span>2&ndash;3 sentences</span><span class="req-tag">Point to the text</span></div>
+          <textarea class="answer-area" id="sb_q3" data-key="hist102_w1_sb_q3" data-part="Document B — Johnson, Campaign Speech" data-label="Rhetorical Strategies" placeholder="Answer in your own words. Mention a detail or short quote from the source."></textarea>
+          <div class="answer-meta"><span class="word-count" id="wc_sb_q3">0 words</span><span class="save-indicator" id="si_sb_q3">&#10003; Saved</span></div>
+        </div>
+        <div class="question-item">
+          <label class="question-text" for="sb_q4">4. Notice that Johnson argues against the Freedmen's Bureau on cost grounds ($12 million). Is this a principled argument, a practical argument, or a rhetorical move? How does it compare to Stevens's use of numbers?</label>
+          <div class="answer-requirement"><span>2&ndash;3 sentences</span><span class="req-tag">Point to the text</span></div>
+          <textarea class="answer-area" id="sb_q4" data-key="hist102_w1_sb_q4" data-part="Document B — Johnson, Campaign Speech" data-label="The Cost Argument" placeholder="Answer in your own words. Mention a detail or short quote from the source."></textarea>
+          <div class="answer-meta"><span class="word-count" id="wc_sb_q4">0 words</span><span class="save-indicator" id="si_sb_q4">&#10003; Saved</span></div>
+        </div>
+
     </div>
   </div>
 
@@ -410,21 +528,49 @@
     </div>
 
     <div class="guiding-qs">
-      <div class="gq-label">Guiding Questions</div>
-      <ol>
-        <li>Compare this document's tone and language to Document B. What changes when Johnson is addressing Congress rather than a hostile rally crowd? What stays the same?</li>
-        <li>Johnson makes a constitutional argument: the federal government has no authority to regulate suffrage in the states. How does this compare to Stevens's argument about the conqueror's rights in Document A?</li>
-        <li>Johnson says Southern men "are not rebels" and "accepted the results of the war in good faith." Based on the textbook and Document A, what evidence could be used to challenge this claim?</li>
-        <li>Johnson says formerly enslaved men have "no idea what [voting] means." What assumptions about race, intelligence, and citizenship does this reveal? How does it compare to Stevens's assumptions about the same population?</li>
-      </ol>
+      <div class="gq-label">Guiding Questions &mdash; Your Responses</div>
+        <div class="question-item">
+          <label class="question-text" for="sc_q1">1. Compare this document's tone and language to Document B. What changes when Johnson is addressing Congress rather than a hostile rally crowd? What stays the same?</label>
+          <div class="answer-requirement"><span>2&ndash;3 sentences</span><span class="req-tag">Point to the text</span></div>
+          <textarea class="answer-area" id="sc_q1" data-key="hist102_w1_sc_q1" data-part="Document C — Johnson, Veto Message" data-label="Tone and Audience" placeholder="Answer in your own words. Mention a detail or short quote from the source."></textarea>
+          <div class="answer-meta"><span class="word-count" id="wc_sc_q1">0 words</span><span class="save-indicator" id="si_sc_q1">&#10003; Saved</span></div>
+        </div>
+        <div class="question-item">
+          <label class="question-text" for="sc_q2">2. Johnson makes a constitutional argument: the federal government has no authority to regulate suffrage in the states. How does this compare to Stevens's argument about the conqueror's rights in Document A?</label>
+          <div class="answer-requirement"><span>2&ndash;3 sentences</span><span class="req-tag">Point to the text</span></div>
+          <textarea class="answer-area" id="sc_q2" data-key="hist102_w1_sc_q2" data-part="Document C — Johnson, Veto Message" data-label="The Constitutional Argument" placeholder="Answer in your own words. Mention a detail or short quote from the source."></textarea>
+          <div class="answer-meta"><span class="word-count" id="wc_sc_q2">0 words</span><span class="save-indicator" id="si_sc_q2">&#10003; Saved</span></div>
+        </div>
+        <div class="question-item">
+          <label class="question-text" for="sc_q3">3. Johnson says Southern men "are not rebels" and "accepted the results of the war in good faith." Based on the textbook and Document A, what evidence could be used to challenge this claim?</label>
+          <div class="answer-requirement"><span>2&ndash;3 sentences</span><span class="req-tag">Point to the text</span></div>
+          <textarea class="answer-area" id="sc_q3" data-key="hist102_w1_sc_q3" data-part="Document C — Johnson, Veto Message" data-label="&quot;Not Rebels&quot;" placeholder="Answer in your own words. Mention a detail or short quote from the source."></textarea>
+          <div class="answer-meta"><span class="word-count" id="wc_sc_q3">0 words</span><span class="save-indicator" id="si_sc_q3">&#10003; Saved</span></div>
+        </div>
+        <div class="question-item">
+          <label class="question-text" for="sc_q4">4. Johnson says formerly enslaved men have "no idea what [voting] means." What assumptions about race, intelligence, and citizenship does this reveal? How does it compare to Stevens's assumptions about the same population?</label>
+          <div class="answer-requirement"><span>2&ndash;3 sentences</span><span class="req-tag">Point to the text</span></div>
+          <textarea class="answer-area" id="sc_q4" data-key="hist102_w1_sc_q4" data-part="Document C — Johnson, Veto Message" data-label="Assumptions About Race and Voting" placeholder="Answer in your own words. Mention a detail or short quote from the source."></textarea>
+          <div class="answer-meta"><span class="word-count" id="wc_sc_q4">0 words</span><span class="save-indicator" id="si_sc_q4">&#10003; Saved</span></div>
+        </div>
+
     </div>
+  </div>
+
+  <div class="submit-section">
+    <h3>&#x1F4C4; Download Your Week 1 Notes</h3>
+    <p>When you have finished both readings and these documents, download all 24 answers as one PDF: 12 from the textbook and 12 from this page. This is what you'll submit to Canvas for the 20-point Notes &amp; Close Reading assignment.</p>
+    <button class="pdf-btn" type="button" onclick="generatePDF()">
+      <span class="pdf-btn-icon">&#x2B07;</span> Download Notes PDF
+    </button>
+    <div class="pdf-status" id="pdfStatus" role="status"></div>
   </div>
 
   <!-- ── Canvas CTA ── -->
   <div class="canvas-cta">
     <div class="canvas-cta-text">
       <div class="canvas-cta-label">&#x2705; Ready to Discuss?</div>
-      <p>You've read all three documents. Return to Canvas and open the <strong>Primary Source Discussion</strong> assignment to begin annotating in Hypothesis. Full instructions are in the Canvas assignment page.</p>
+      <p>Once you've read all three documents and downloaded your notes, return to Canvas and open the <strong>Primary Source Discussion</strong> assignment to begin annotating in Hypothesis. Full instructions are in the Canvas assignment page.</p>
     </div>
     <a class="canvas-go-btn" href="https://modesto.instructure.com/courses/73673/assignments/2429331?module_item_id=6458568" target="_blank">Go to Canvas &rarr;</a>
   </div>
@@ -437,6 +583,202 @@
 
 </main></div>
 <script src="../supabase-config.js"></script>
+<script src="../sources.js"></script>
+<script>
+// ── PDF Generation ──
+function getStoredName(){
+  try {
+    var token = localStorage.getItem('hist102_access_w1');
+    if(token){ var d=JSON.parse(token); return d.name||'Student'; }
+  } catch(e){}
+  return 'Student';
+}
+
+function generatePDF(){
+  var status = document.getElementById('pdfStatus');
+  status.textContent = 'Generating PDF…';
+
+  try {
+    var { jsPDF } = window.jspdf;
+    var doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'letter' });
+
+    var margin = 20;
+    var pageW = 215.9;
+    var usableW = pageW - margin*2;
+    var y = margin;
+    var lineH = 6;
+
+    function checkPage(needed){
+      if(y + needed > 270){ doc.addPage(); y = margin; }
+    }
+
+    // Header
+    doc.setFillColor(26,21,16);
+    doc.rect(0,0,pageW,28,'F');
+    doc.setTextColor(247,242,232);
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(14);
+    doc.text('HIST C1002 — Reading Notes', margin, 13);
+    doc.setFont('helvetica','normal');
+    doc.setFontSize(9);
+    doc.text('Week 1: Reconstruction and Its Aftermath  ·  Sections 16.1–16.4 and Primary Sources', margin, 20);
+    doc.setTextColor(154,111,42);
+    doc.text(getStoredName(), pageW-margin, 20, {align:'right'});
+
+    y = 36;
+    doc.setTextColor(26,21,16);
+
+    var r1Labels = [
+      'Q1 — The President\'s Plan',
+      'Q2 — The Thirteenth Amendment',
+      'Q3 — Andrew Johnson',
+      'Q4 — The Freedmen\'s Bureau',
+      'Q5 — Black Codes',
+      'Q6 — The Fourteenth Amendment'
+    ];
+    var r2Labels = [
+      'Q7 — Military Reconstruction & Impeachment',
+      'Q8 — The Fifteenth Amendment',
+      'Q9 — The KKK and Federal Response',
+      'Q10 — Redeemers and Violence',
+      'Q11 — The Compromise of 1877 & Legacy',
+      'Q12 — Why Reconstruction Ended'
+    ];
+
+    // Reading 2.1 section
+    doc.setFillColor(237,229,212);
+    doc.rect(margin,y,usableW,8,'F');
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(10);
+    doc.setTextColor(26,21,16);
+    doc.text('Reading 2.1 — Sections 16.1 & 16.2', margin+3, y+5.5);
+    y += 12;
+
+    ['hist102_w1_r1_q1','hist102_w1_r1_q2','hist102_w1_r1_q3',
+     'hist102_w1_r1_q4','hist102_w1_r1_q5','hist102_w1_r1_q6'].forEach(function(key,i){
+      var ans = '';
+      try{ ans = localStorage.getItem(key)||''; }catch(e){}
+      var label = r1Labels[i];
+
+      checkPage(20);
+      doc.setFont('helvetica','bold');
+      doc.setFontSize(9);
+      doc.setTextColor(154,111,42);
+      doc.text(label, margin, y);
+      y += 5;
+
+      doc.setFont('helvetica','normal');
+      doc.setFontSize(9.5);
+      doc.setTextColor(58,48,40);
+      var lines = doc.splitTextToSize(ans||'[No answer recorded]', usableW);
+      lines.forEach(function(ln){
+        checkPage(lineH);
+        doc.text(ln, margin, y);
+        y += lineH;
+      });
+      y += 4;
+    });
+
+    y += 4;
+
+    // Reading 2.2 section
+    checkPage(12);
+    doc.setFillColor(237,229,212);
+    doc.rect(margin,y,usableW,8,'F');
+    doc.setFont('helvetica','bold');
+    doc.setFontSize(10);
+    doc.setTextColor(26,21,16);
+    doc.text('Reading 2.2 — Sections 16.3 & 16.4', margin+3, y+5.5);
+    y += 12;
+
+    ['hist102_w1_r2_q1','hist102_w1_r2_q2','hist102_w1_r2_q3',
+     'hist102_w1_r2_q4','hist102_w1_r2_q5','hist102_w1_r2_q6'].forEach(function(key,i){
+      var ans = '';
+      try{ ans = localStorage.getItem(key)||''; }catch(e){}
+      var label = r2Labels[i];
+
+      checkPage(20);
+      doc.setFont('helvetica','bold');
+      doc.setFontSize(9);
+      doc.setTextColor(154,111,42);
+      doc.text(label, margin, y);
+      y += 5;
+
+      doc.setFont('helvetica','normal');
+      doc.setFontSize(9.5);
+      doc.setTextColor(58,48,40);
+      var lines = doc.splitTextToSize(ans||'[No answer recorded]', usableW);
+      lines.forEach(function(ln){
+        checkPage(lineH);
+        doc.text(ln, margin, y);
+        y += lineH;
+      });
+      y += 4;
+    });
+
+    // Primary sources: boxes on this page
+    var q = 12, blank = 0;
+    ['r1','r2'].forEach(function(r){
+      for(var i=1;i<=6;i++){ var v=''; try{ v=localStorage.getItem('hist102_w1_'+r+'_q'+i)||''; }catch(e){} if(!v.trim()) blank++; }
+    });
+    sourceAnswers().forEach(function(part){
+      y += 4;
+      checkPage(30);
+      doc.setFillColor(237,229,212);
+      doc.rect(margin,y,usableW,8,'F');
+      doc.setFont('helvetica','bold');
+      doc.setFontSize(10);
+      doc.setTextColor(26,21,16);
+      doc.text('Primary Sources: '+part.heading, margin+3, y+5.5);
+      y += 14;
+      part.items.forEach(function(it){
+        if(!it.answer) blank++;
+        checkPage(20);
+        doc.setFont('helvetica','bold');
+        doc.setFontSize(9);
+        doc.setTextColor(154,111,42);
+        doc.text('Q'+(++q)+' — '+it.label, margin, y);
+        y += 5;
+        doc.setFont('helvetica','normal');
+        doc.setFontSize(9.5);
+        doc.setTextColor(58,48,40);
+        doc.splitTextToSize(it.answer||'[No answer recorded]', usableW).forEach(function(ln){
+          checkPage(lineH);
+          doc.text(ln, margin, y);
+          y += lineH;
+        });
+        y += 4;
+      });
+    });
+
+    // Footer
+    var pageCount = doc.internal.getNumberOfPages();
+    for(var p=1;p<=pageCount;p++){
+      doc.setPage(p);
+      doc.setFontSize(7.5);
+      doc.setTextColor(150,140,130);
+      doc.text('HIST C1002 · Week 1 Reading Notes · profhauselmann.org', margin, 272);
+      doc.text('Page '+p+' of '+pageCount, pageW-margin, 272, {align:'right'});
+    }
+
+    var fname = 'HISTC1002-Week1-ReadingNotes.pdf';
+    doc.save(fname);
+
+    // Log to Supabase
+    try{
+      var tok = JSON.parse(localStorage.getItem('hist102_access_w1') || '{}');
+      sbInsert('pdf_downloads',{ student_name:tok.name||'Student', student_w_num:tok.wnum||'', week_id:'w1', filename:fname });
+    }catch(e){}
+    status.textContent = blank
+      ? 'PDF saved, but '+blank+' of 24 answers are blank. Finish them and download again before you submit.'
+      : '✓ PDF saved — upload to Canvas to complete the assignment.';
+
+  } catch(err){
+    status.textContent = 'Error generating PDF. Please try again.';
+    console.error(err);
+  }
+}
+</script>
 <script>
 (function logPageView() {
   try {
