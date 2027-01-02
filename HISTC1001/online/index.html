@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HIST C1001 — US History to 1877</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,900;1,400;1,700&family=DM+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,300;8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16px; scroll-behavior: smooth; }
+
+:root {
+  --ink:        #1a1510;
+  --ink-mid:    #3a3028;
+  --ink-light:  #6b5e50;
+  --cream:      #f7f2e8;
+  --cream-d:    #ede5d4;
+  --cream-dd:   #ddd0b8;
+  --gold:       #9a6f2a;
+  --gold-l:     #c8922a;
+  --rust:       #8c3a1e;
+  --sage:       #3d6053;
+  --canvas-blue:#1e4488;
+  --locked:     #a09080;
+}
+
+/* ── BASE ── */
+body {
+  background: var(--cream);
+  color: var(--ink);
+  font-family: 'Source Serif 4', Georgia, serif;
+  font-weight: 300;
+  line-height: 1.75;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+@media print {
+  body * { display: none !important; }
+  body::after { display: block !important; content: "Not available for printing."; padding: 4rem; text-align: center; }
+}
+
+/* ── NAV ── */
+.site-nav {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--ink);
+  border-bottom: 1px solid rgba(154,111,42,0.3);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2rem;
+  height: 52px;
+}
+.nav-brand {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold-l);
+  text-decoration: none;
+}
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+.nav-link {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(245,239,226,0.4);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.nav-link:hover { color: rgba(245,239,226,0.8); }
+.nav-canvas {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--canvas-blue);
+  padding: 0.35rem 0.9rem;
+  border-radius: 2px;
+  text-decoration: none;
+  transition: background 0.2s;
+}
+.nav-canvas:hover { background: #2a5ab8; }
+
+/* ── HERO ── */
+.hero {
+  background: var(--ink);
+  padding: 5rem 2rem 4.5rem;
+  position: relative;
+  overflow: hidden;
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px,
+      transparent 1px, transparent 16px
+    );
+  pointer-events: none;
+}
+/* large decorative year */
+.hero::after {
+  content: '1877';
+  position: absolute;
+  right: -1rem;
+  bottom: -2rem;
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(8rem, 18vw, 18rem);
+  font-weight: 900;
+  color: rgba(255,255,255,0.03);
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+}
+
+.hero-inner {
+  max-width: 860px;
+  margin: 0 auto;
+  position: relative;
+}
+.hero-eyebrow {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--gold-l);
+  margin-bottom: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.hero-eyebrow::before {
+  content: '';
+  width: 32px; height: 1px;
+  background: var(--gold);
+}
+.hero h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2.2rem, 5.5vw, 4rem);
+  font-weight: 900;
+  color: var(--cream);
+  line-height: 1.05;
+  margin-bottom: 1rem;
+  letter-spacing: -0.01em;
+}
+.hero h1 em {
+  font-style: italic;
+  color: #e8c97a;
+}
+.hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  margin-top: 1.75rem;
+}
+.hero-meta-item {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.1em;
+  color: rgba(245,239,226,0.35);
+}
+.hero-meta-item strong {
+  display: block;
+  font-size: 0.85rem;
+  color: rgba(245,239,226,0.7);
+  letter-spacing: 0.04em;
+  margin-bottom: 0.1rem;
+}
+
+/* ── TIMELINE STRIP ── */
+.timeline-strip {
+  background: var(--ink-mid);
+  border-top: 1px solid rgba(154,111,42,0.2);
+  border-bottom: 1px solid rgba(154,111,42,0.2);
+  padding: 0.9rem 2rem;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.timeline-inner {
+  max-width: 860px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+.tl-item {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  flex-shrink: 0;
+}
+.tl-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--gold);
+  flex-shrink: 0;
+}
+.tl-dot.locked { background: rgba(245,239,226,0.15); }
+.tl-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.58rem;
+  letter-spacing: 0.1em;
+  color: rgba(245,239,226,0.45);
+  margin: 0 0.5rem;
+}
+.tl-label.active { color: var(--gold-l); }
+.tl-line {
+  width: 40px; height: 1px;
+  background: rgba(245,239,226,0.1);
+  flex-shrink: 0;
+}
+.tl-line.done { background: rgba(154,111,42,0.35); }
+
+/* ── MAIN LAYOUT ── */
+.page-body {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 3.5rem 2rem 5rem;
+}
+
+/* ── SECTION HEADING ── */
+.section-heading {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+.section-heading h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+.section-heading::after {
+  content: '';
+  flex: 1; height: 1px;
+  background: var(--cream-dd);
+}
+
+/* ── WEEK CARDS ── */
+.weeks-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.week-card {
+  border: 1px solid var(--cream-dd);
+  border-left: 4px solid var(--gold);
+  background: white;
+  transition: box-shadow 0.2s, transform 0.2s;
+  position: relative;
+}
+.week-card:hover {
+  box-shadow: 0 4px 20px rgba(26,21,16,0.1);
+  transform: translateY(-1px);
+}
+.week-card.locked {
+  border-left-color: var(--cream-dd);
+  opacity: 0.65;
+}
+.week-card.locked:hover {
+  transform: none;
+  box-shadow: none;
+  cursor: default;
+}
+
+/* Color accent per week */
+.week-card:nth-child(1) { border-left-color: var(--gold); }
+.week-card:nth-child(2) { border-left-color: #7a5c2a; }
+.week-card:nth-child(3) { border-left-color: var(--sage); }
+.week-card:nth-child(4) { border-left-color: var(--rust); }
+.week-card:nth-child(5) { border-left-color: #4a7a9b; }
+.week-card:nth-child(6) { border-left-color: #6b5a8a; }
+.week-card:nth-child(7) { border-left-color: #4a8a6b; }
+.week-card.locked { border-left-color: var(--cream-dd) !important; }
+
+.card-header {
+  padding: 1.25rem 1.5rem 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.card-week-num {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.58rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 0.3rem;
+}
+.week-card.locked .card-week-num { color: var(--locked); }
+
+.card-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.card-badge {
+  flex-shrink: 0;
+  font-family: 'DM Mono', monospace;
+  font-size: 0.55rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.25rem 0.6rem;
+  border-radius: 2px;
+  white-space: nowrap;
+  margin-top: 0.1rem;
+}
+.badge-live {
+  background: rgba(61,96,83,0.12);
+  color: var(--sage);
+  border: 1px solid rgba(61,96,83,0.3);
+}
+.badge-locked {
+  background: rgba(160,144,128,0.1);
+  color: var(--locked);
+  border: 1px solid rgba(160,144,128,0.25);
+}
+.badge-date {
+  background: rgba(154,111,42,0.08);
+  color: var(--gold);
+  border: 1px solid rgba(154,111,42,0.2);
+}
+
+.card-body {
+  padding: 0.85rem 1.5rem;
+}
+.card-desc {
+  font-size: 0.88rem;
+  color: var(--ink-light);
+  line-height: 1.7;
+  margin-bottom: 1rem;
+}
+
+/* objectives toggle */
+.objectives-toggle {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gold);
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  transition: color 0.15s;
+}
+.week-card.locked .objectives-toggle { color: var(--locked); cursor: default; }
+.objectives-toggle:hover { color: var(--gold-l); }
+.objectives-toggle .arrow {
+  transition: transform 0.25s;
+  display: inline-block;
+}
+.objectives-toggle.open .arrow { transform: rotate(90deg); }
+
+.objectives-panel {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.35s ease;
+}
+.objectives-panel.open { max-height: 800px; }
+
+.objectives-inner {
+  padding: 1rem 0 0.25rem;
+  border-top: 1px solid var(--cream-d);
+  margin-top: 0.85rem;
+}
+.objectives-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.58rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-light);
+  margin-bottom: 0.65rem;
+}
+.objectives-list {
+  list-style: none;
+  padding: 0;
+}
+.objectives-list li {
+  font-size: 0.85rem;
+  color: var(--ink-mid);
+  line-height: 1.65;
+  padding: 0.3rem 0 0.3rem 1.1rem;
+  position: relative;
+  border-bottom: 1px solid rgba(26,21,16,0.05);
+}
+.objectives-list li:last-child { border-bottom: none; }
+.objectives-list li::before {
+  content: '→';
+  position: absolute;
+  left: 0;
+  color: var(--gold);
+  font-size: 0.75rem;
+}
+
+/* card footer */
+.card-footer {
+  padding: 0.85rem 1.5rem 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.card-unlock-info {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 0.08em;
+  color: var(--locked);
+}
+.enter-btn {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--gold);
+  border: none;
+  padding: 0.55rem 1.2rem;
+  border-radius: 2px;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: background 0.15s, transform 0.1s;
+  flex-shrink: 0;
+}
+.enter-btn:hover { background: var(--gold-l); transform: translateY(-1px); }
+.enter-btn:active { transform: none; }
+
+/* ── COURSE INFO SIDEBAR STRIP ── */
+.info-strip {
+  margin-top: 3rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--cream-dd);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1.5rem;
+}
+.info-block {}
+.info-block-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.58rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-light);
+  margin-bottom: 0.4rem;
+}
+.info-block-value {
+  font-size: 0.9rem;
+  color: var(--ink-mid);
+  line-height: 1.6;
+}
+.info-block-value a {
+  color: var(--canvas-blue);
+  text-decoration: none;
+}
+.info-block-value a:hover { text-decoration: underline; }
+
+/* ── FOOTER ── */
+.site-footer {
+  background: var(--ink);
+  padding: 1.5rem 2rem;
+  text-align: center;
+  font-family: 'DM Mono', monospace;
+  font-size: 0.58rem;
+  letter-spacing: 0.12em;
+  color: rgba(245,239,226,0.2);
+}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.hero-inner { animation: fadeUp 0.5s ease both; }
+.weeks-grid .week-card:nth-child(1) { animation: fadeUp 0.4s ease 0.05s both; }
+.weeks-grid .week-card:nth-child(2) { animation: fadeUp 0.4s ease 0.10s both; }
+.weeks-grid .week-card:nth-child(3) { animation: fadeUp 0.4s ease 0.15s both; }
+.weeks-grid .week-card:nth-child(4) { animation: fadeUp 0.4s ease 0.20s both; }
+.weeks-grid .week-card:nth-child(5) { animation: fadeUp 0.4s ease 0.25s both; }
+.weeks-grid .week-card:nth-child(6) { animation: fadeUp 0.4s ease 0.30s both; }
+.weeks-grid .week-card:nth-child(7) { animation: fadeUp 0.4s ease 0.35s both; }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 600px) {
+  .hero { padding: 3rem 1.25rem 3rem; }
+  .page-body { padding: 2.5rem 1.25rem 4rem; }
+  .card-header { flex-direction: column; gap: 0.5rem; }
+  .card-footer { flex-direction: column; align-items: flex-start; }
+  .nav-links .nav-link { display: none; }
+}
+</style>
+</head>
+<body>
+
+<nav class="site-nav">
+  <a class="nav-brand" href="index.html">HIST C1001</a>
+  <div class="nav-links">
+    <a class="nav-link" href="#weeks">Modules</a>
+    <a class="nav-canvas" href="https://modesto.instructure.com" target="_blank">Canvas →</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="hero-inner">
+    <div class="hero-eyebrow">Spring 2027 &nbsp;·&nbsp; Online with In-Person Exams</div>
+    <h1>US History<br><em>to 1877</em></h1>
+    <div class="hero-meta">
+      <div class="hero-meta-item"><strong>HIST C1001</strong>Course Number</div>
+      <div class="hero-meta-item"><strong>7 Weeks</strong>Duration</div>
+      <div class="hero-meta-item"><strong>January 11 – February 27, 2027</strong>Course Dates</div>
+      <div class="hero-meta-item"><strong>Online + 2 In-Person Exams</strong>Format</div>
+    </div>
+  </div>
+</header>
+
+<div class="timeline-strip">
+  <div class="timeline-inner">
+    <div class="tl-item"><div class="tl-dot locked"></div><span class="tl-label">W1</span></div>
+    <div class="tl-line"></div>
+    <div class="tl-item"><div class="tl-dot locked"></div><span class="tl-label">W2</span></div>
+    <div class="tl-line"></div>
+    <div class="tl-item"><div class="tl-dot locked"></div><span class="tl-label">W3</span></div>
+    <div class="tl-line"></div>
+    <div class="tl-item"><div class="tl-dot locked"></div><span class="tl-label">W4</span></div>
+    <div class="tl-line"></div>
+    <div class="tl-item"><div class="tl-dot locked"></div><span class="tl-label">W5</span></div>
+    <div class="tl-line"></div>
+    <div class="tl-item"><div class="tl-dot locked"></div><span class="tl-label">W6</span></div>
+    <div class="tl-line"></div>
+    <div class="tl-item"><div class="tl-dot locked"></div><span class="tl-label">W7</span></div>
+  </div>
+</div>
+
+<main class="page-body">
+  <div class="section-heading" id="weeks">
+    <h2>Course Modules</h2>
+  </div>
+
+  <div class="weeks-grid">
+
+    <div class="week-card locked" id="card-w1">
+      <div class="card-header">
+        <div>
+          <div class="card-week-num">Week 1 &nbsp;·&nbsp; January 11–17</div>
+          <div class="card-title">Worlds Collide</div>
+        </div>
+        <span class="card-badge badge-date">Opens Jan 11</span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">Before 1492, the Americas, Europe, and West Africa were home to powerful and very different societies. We examine each of them, then follow what happened when they met: conquest, epidemic disease, enslavement, and an exchange of plants, animals, and people that remade the world.</p>
+        <button class="objectives-toggle" onclick="toggleObj(this)">
+          <span class="arrow">›</span> Learning Objectives
+        </button>
+        <div class="objectives-panel">
+          <div class="objectives-inner">
+            <div class="objectives-label">By the end of this week you will be able to</div>
+            <ul class="objectives-list">
+              <li>Compare the societies of the Americas, Europe, and West Africa on the eve of European colonization.</li>
+              <li>Explain how and why Spain built an empire in the Americas, and how Indigenous peoples responded.</li>
+              <li>Evaluate the consequences of the Columbian Exchange.</li>
+              <li>Analyze primary sources from the era of contact using historical research methods.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="card-unlock-info">&#x1F512; &nbsp;Unlocks January 11, 2027</span>
+      </div>
+    </div>
+
+    <div class="week-card locked" id="card-w2">
+      <div class="card-header">
+        <div>
+          <div class="card-week-num">Week 2 &nbsp;·&nbsp; January 18–24</div>
+          <div class="card-title">Colonial Societies</div>
+        </div>
+        <span class="card-badge badge-date">Opens Jan 18</span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">From the Chesapeake to New England, English colonies grew into very different societies. We examine land, labor, and religion, the rise of racial slavery, conflict with Native nations, and the ties that bound the colonies to the British Empire.</p>
+        <button class="objectives-toggle" onclick="toggleObj(this)">
+          <span class="arrow">›</span> Learning Objectives
+        </button>
+        <div class="objectives-panel">
+          <div class="objectives-inner">
+            <div class="objectives-label">By the end of this week you will be able to</div>
+            <ul class="objectives-list">
+              <li>Compare the development of the Chesapeake, New England, and Middle colonies.</li>
+              <li>Explain how racial slavery developed and was written into colonial law.</li>
+              <li>Assess the causes and consequences of conflict between colonists and Native nations.</li>
+              <li>Describe how trade, religion, and ideas connected the colonies to the Atlantic world.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="card-unlock-info">&#x1F512; &nbsp;Unlocks January 18, 2027</span>
+      </div>
+    </div>
+
+    <div class="week-card locked" id="card-w3">
+      <div class="card-header">
+        <div>
+          <div class="card-week-num">Week 3 &nbsp;·&nbsp; January 25–31</div>
+          <div class="card-title">The American Revolution</div>
+        </div>
+        <span class="card-badge badge-date">Opens Jan 25</span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">How did loyal British subjects become revolutionaries in little more than a decade? We trace the crisis over taxes and representation, the decision for independence, and what the war meant for those it left out of its promises.</p>
+        <button class="objectives-toggle" onclick="toggleObj(this)">
+          <span class="arrow">›</span> Learning Objectives
+        </button>
+        <div class="objectives-panel">
+          <div class="objectives-inner">
+            <div class="objectives-label">By the end of this week you will be able to</div>
+            <ul class="objectives-list">
+              <li>Explain how British policy after 1763 led to colonial resistance.</li>
+              <li>Analyze the arguments of the Declaration of Independence.</li>
+              <li>Assess the turning points of the Revolutionary War.</li>
+              <li>Evaluate what the Revolution meant for women, African Americans, and Native peoples.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="card-unlock-info">&#x1F512; &nbsp;Unlocks January 25, 2027</span>
+      </div>
+    </div>
+
+    <div class="week-card locked" id="card-w4">
+      <div class="card-header">
+        <div>
+          <div class="card-week-num">Week 4 &nbsp;·&nbsp; February 1–7</div>
+          <div class="card-title">Creating the Republic</div>
+        </div>
+        <span class="card-badge badge-date">Opens Feb 1</span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">Winning independence was one problem; governing was another. We examine the Articles of Confederation, Shays’ Rebellion, the Constitution and the fight over ratification, and the first political parties.</p>
+        <p class="card-desc" style="color:var(--rust);font-weight:600;margin-top:-0.25rem;">In-person midterm this week · date, time, and room to be announced</p>
+        <button class="objectives-toggle" onclick="toggleObj(this)">
+          <span class="arrow">›</span> Learning Objectives
+        </button>
+        <div class="objectives-panel">
+          <div class="objectives-inner">
+            <div class="objectives-label">By the end of this week you will be able to</div>
+            <ul class="objectives-list">
+              <li>Explain the weaknesses of the Articles of Confederation.</li>
+              <li>Analyze the compromises of the Constitutional Convention, including those over slavery.</li>
+              <li>Compare Federalist and Anti-Federalist arguments.</li>
+              <li>Describe the emergence of the first party system.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="card-unlock-info">&#x1F512; &nbsp;Unlocks February 1, 2027</span>
+      </div>
+    </div>
+
+    <div class="week-card locked" id="card-w5">
+      <div class="card-header">
+        <div>
+          <div class="card-week-num">Week 5 &nbsp;·&nbsp; February 8–14</div>
+          <div class="card-title">Market, Democracy, and Slavery</div>
+        </div>
+        <span class="card-badge badge-date">Opens Feb 8</span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">Canals, factories, and cotton tied the nation together and pulled it apart. We examine the market revolution, Jacksonian democracy and its limits, Indian removal, and the expansion of slavery in the Cotton South.</p>
+        <button class="objectives-toggle" onclick="toggleObj(this)">
+          <span class="arrow">›</span> Learning Objectives
+        </button>
+        <div class="objectives-panel">
+          <div class="objectives-inner">
+            <div class="objectives-label">By the end of this week you will be able to</div>
+            <ul class="objectives-list">
+              <li>Explain how the market revolution changed work, family, and community.</li>
+              <li>Evaluate who gained and who lost from Jacksonian democracy.</li>
+              <li>Analyze the causes and consequences of Indian removal.</li>
+              <li>Describe the cotton economy and the ways enslaved people resisted.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="card-unlock-info">&#x1F512; &nbsp;Unlocks February 8, 2027</span>
+      </div>
+    </div>
+
+    <div class="week-card locked" id="card-w6">
+      <div class="card-header">
+        <div>
+          <div class="card-week-num">Week 6 &nbsp;·&nbsp; February 15–21</div>
+          <div class="card-title">Expansion, Reform, and Crisis</div>
+        </div>
+        <span class="card-badge badge-date">Opens Feb 15</span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">Reformers demanded that the nation live up to its ideals while westward expansion forced the question of slavery into the center of politics. We follow both stories into the crisis of the 1850s.</p>
+        <button class="objectives-toggle" onclick="toggleObj(this)">
+          <span class="arrow">›</span> Learning Objectives
+        </button>
+        <div class="objectives-panel">
+          <div class="objectives-inner">
+            <div class="objectives-label">By the end of this week you will be able to</div>
+            <ul class="objectives-list">
+              <li>Analyze the goals of abolitionists and women’s rights reformers.</li>
+              <li>Explain the causes and consequences of the U.S.–Mexican War.</li>
+              <li>Trace how the expansion of slavery divided the political parties.</li>
+              <li>Evaluate why compromise failed in the 1850s.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="card-unlock-info">&#x1F512; &nbsp;Unlocks February 15, 2027</span>
+      </div>
+    </div>
+
+    <div class="week-card locked" id="card-w7">
+      <div class="card-header">
+        <div>
+          <div class="card-week-num">Week 7 &nbsp;·&nbsp; February 22–27</div>
+          <div class="card-title">Civil War and Reconstruction</div>
+        </div>
+        <span class="card-badge badge-date">Opens Feb 22</span>
+      </div>
+      <div class="card-body">
+        <p class="card-desc">A war to save the Union became a war over freedom. We examine secession, emancipation, and the constitutional revolution of Reconstruction, and ask what was won, what was lost, and what was left unfinished.</p>
+        <p class="card-desc" style="color:var(--rust);font-weight:600;margin-top:-0.25rem;">Research paper and in-person final this week · details to be announced</p>
+        <button class="objectives-toggle" onclick="toggleObj(this)">
+          <span class="arrow">›</span> Learning Objectives
+        </button>
+        <div class="objectives-panel">
+          <div class="objectives-inner">
+            <div class="objectives-label">By the end of this week you will be able to</div>
+            <ul class="objectives-list">
+              <li>Explain the causes of secession and war.</li>
+              <li>Analyze how emancipation changed the meaning of the war.</li>
+              <li>Evaluate the Thirteenth, Fourteenth, and Fifteenth Amendments.</li>
+              <li>Assess why Reconstruction ended in 1877.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="card-unlock-info">&#x1F512; &nbsp;Unlocks February 22, 2027</span>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="info-strip">
+    <div class="info-block">
+      <div class="info-block-label">In-Person Exams</div>
+      <div class="info-block-value">Midterm: Week 4<br>Final: Week 7<br>Dates, times, and room to be announced</div>
+    </div>
+    <div class="info-block">
+      <div class="info-block-label">Course Closes</div>
+      <div class="info-block-value">February 27, 2027<br>All work due by end of day</div>
+    </div>
+    <div class="info-block">
+      <div class="info-block-label">Graded Work</div>
+      <div class="info-block-value">Reading Notes · Primary Source Discussions<br>Submitted via Canvas</div>
+    </div>
+    <div class="info-block">
+      <div class="info-block-label">Questions?</div>
+      <div class="info-block-value"><a href="https://modesto.instructure.com" target="_blank">Message via Canvas ↗</a></div>
+    </div>
+  </div>
+</main>
+
+<footer class="site-footer">
+  HIST C1001 &nbsp;·&nbsp; US History to 1877 &nbsp;·&nbsp; Spring 2027
+</footer>
+
+<script>
+function toggleObj(btn) {
+  btn.classList.toggle('open');
+  btn.nextElementSibling.classList.toggle('open');
+}
+
+// ── WEEK OPENING ──
+// A week opens when its date has passed AND it is marked ready: true.
+// Turn a week to ready: true once its pages are finished. `start` is the
+// first page students see (the gate in Week 1, the unlock puzzle after that).
+var WEEKS = {
+  w1: { opens: '2027-01-11', ready: true, start: 'week1/gate.html' },
+  w2: { opens: '2027-01-18', ready: false, start: 'week2/puzzle.html' },
+  w3: { opens: '2027-01-25', ready: false, start: 'week3/puzzle.html' },
+  w4: { opens: '2027-02-01', ready: false, start: 'week4/puzzle.html' },
+  w5: { opens: '2027-02-08', ready: false, start: 'week5/puzzle.html' },
+  w6: { opens: '2027-02-15', ready: false, start: 'week6/puzzle.html' },
+  w7: { opens: '2027-02-22', ready: false, start: 'week7/puzzle.html' }
+};
+
+(function openWeeks() {
+  var now = new Date();
+  Object.keys(WEEKS).forEach(function (id, i) {
+    var w = WEEKS[id], n = id.replace('w', '');
+    if (now < new Date(w.opens + 'T00:00:00')) return;
+    var card = document.getElementById('card-' + id);
+    if (!w.ready) {
+      card.querySelector('.card-badge').textContent = 'Coming soon';
+      card.querySelector('.card-unlock-info').textContent = 'This week is being prepared. Check Canvas for updates.';
+      return;
+    }
+    card.classList.remove('locked');
+    var badge = card.querySelector('.card-badge');
+    badge.className = 'card-badge badge-live';
+    badge.textContent = '● Live Now';
+    card.querySelector('.card-footer').innerHTML =
+      '<span></span><a class="enter-btn" href="' + w.start + '">Enter Week ' + n + ' &nbsp;›</a>';
+    var items = document.querySelectorAll('.tl-item');
+    items[i].querySelector('.tl-dot').classList.remove('locked');
+    items[i].querySelector('.tl-label').classList.add('active');
+  });
+})();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="../access-guard.js" data-week="w1" data-gate="gate.html"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reading 1.2 — A New Atlantic World | HIST C1001</title>
+<link rel="stylesheet" href="../style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+.reading-body { -webkit-user-select:none; -moz-user-select:none; user-select:none; }
+
+.reading-nav { position:sticky; top:42px; background:var(--cream); border-bottom:1px solid var(--rule-strong); z-index:100; }
+.reading-nav-inner { max-width:860px; margin:0 auto; padding:0 1.5rem; display:flex; overflow-x:auto; scrollbar-width:none; }
+.reading-nav-inner::-webkit-scrollbar { display:none; }
+.rnav-item { font-family:'DM Mono',monospace; font-size:0.62rem; letter-spacing:0.12em; text-transform:uppercase; color:var(--ink-light); padding:0.65rem 1rem; white-space:nowrap; text-decoration:none; border-bottom:2px solid transparent; margin-bottom:-1px; transition:color .2s,border-color .2s; }
+.rnav-item:hover { color:var(--ink); border-bottom-color:var(--rule-strong); text-decoration:none; }
+
+.reading-layout { display:grid; grid-template-columns:1fr 240px; gap:2.5rem; align-items:start; }
+@media(max-width:720px){
+  .reading-layout { grid-template-columns:1fr; }
+  .reading-sidebar { display:none; }
+}
+.reading-sidebar { position:sticky; top:90px; }
+
+.sidebar-card { background:var(--cream-dark); border:1px solid var(--rule-strong); border-radius:4px; padding:1.1rem 1.25rem; margin-bottom:1rem; }
+.sidebar-card h4 { font-family:'DM Mono',monospace; font-size:0.6rem; letter-spacing:0.15em; text-transform:uppercase; color:var(--gold); margin-bottom:0.65rem; }
+.sidebar-card ul { padding-left:1rem; margin:0; }
+.sidebar-card li { font-size:0.82rem; color:var(--ink-mid); margin-bottom:0.35rem; line-height:1.55; }
+
+.key-term { background:rgba(154,111,42,0.1); border-bottom:1px solid var(--gold); cursor:help; }
+.figure-aside { float:right; width:210px; margin:0 0 1.5rem 2rem; background:var(--cream-dark); border:1px solid var(--rule-strong); border-radius:3px; padding:1rem; font-size:0.8rem; color:var(--ink-light); clear:right; }
+.figure-aside .figure-name { font-family:'Playfair Display',serif; font-size:0.95rem; font-weight:600; color:var(--ink); margin-bottom:0.2rem; font-style:italic; }
+.figure-aside .figure-dates { font-family:'DM Mono',monospace; font-size:0.6rem; letter-spacing:0.1em; color:var(--ink-light); margin-bottom:0.5rem; }
+@media(max-width:580px){ .figure-aside{float:none;width:100%;margin:0 0 1.5rem;} }
+
+.question-block { background:#fff; border:1px solid var(--rule-strong); border-top:3px solid var(--gold); border-radius:0 0 4px 4px; padding:1.5rem; margin:2rem 0; clear:both; }
+.question-block-label { font-family:'DM Mono',monospace; font-size:0.6rem; letter-spacing:0.2em; text-transform:uppercase; color:var(--gold); margin-bottom:1rem; display:flex; align-items:center; gap:0.5rem; }
+.question-block-label::after { content:''; flex:1; height:1px; background:rgba(154,111,42,0.2); }
+.question-item { margin-bottom:1.5rem; }
+.question-item:last-child { margin-bottom:0; }
+.question-text { font-family:'Playfair Display',serif; font-size:0.97rem; font-weight:600; color:var(--ink); margin-bottom:0.5rem; line-height:1.45; }
+.answer-requirement { font-size:0.78rem; color:var(--ink-light); font-style:italic; margin-bottom:0.6rem; display:flex; gap:1rem; flex-wrap:wrap; align-items:center; }
+.req-tag { font-family:'DM Mono',monospace; font-size:0.6rem; font-style:normal; letter-spacing:0.08em; text-transform:uppercase; color:var(--rust); background:rgba(140,58,30,0.07); border:1px solid rgba(140,58,30,0.2); border-radius:2px; padding:0.1rem 0.4rem; }
+.answer-area { width:100%; min-height:110px; padding:0.75rem 1rem; border:1px solid var(--rule-strong); border-radius:3px; background:var(--cream); font-family:'Source Serif 4',Georgia,serif; font-size:0.92rem; font-weight:300; color:var(--ink); line-height:1.7; resize:vertical; transition:border-color .2s,box-shadow .2s; -webkit-user-select:text; user-select:text; }
+.answer-area:focus { outline:none; border-color:var(--gold); box-shadow:0 0 0 3px rgba(154,111,42,0.1); }
+.answer-area::placeholder { color:var(--ink-light); opacity:0.6; font-style:italic; }
+.answer-meta { display:flex; justify-content:space-between; align-items:center; margin-top:0.4rem; }
+.word-count { font-family:'DM Mono',monospace; font-size:0.62rem; letter-spacing:0.08em; color:var(--ink-light); }
+.word-count.low { color:var(--rust); }
+.word-count.good { color:var(--sage); }
+.save-indicator { font-family:'DM Mono',monospace; font-size:0.58rem; letter-spacing:0.08em; color:var(--sage); opacity:0; transition:opacity .3s; }
+.save-indicator.visible { opacity:1; }
+
+.notes-progress { background:var(--cream-dark); border:1px solid var(--rule-strong); border-radius:4px; padding:0.9rem 1.25rem; margin-bottom:2rem; display:flex; align-items:center; gap:1rem; }
+.notes-progress-bar-wrap { flex:1; height:6px; background:var(--cream-deep); border-radius:3px; overflow:hidden; }
+.notes-progress-bar { height:100%; background:var(--gold); border-radius:3px; transition:width .4s ease; width:0%; }
+.notes-progress-label { font-family:'DM Mono',monospace; font-size:0.62rem; letter-spacing:0.08em; white-space:nowrap; color:var(--ink-light); }
+
+.copy-notice { font-family:'DM Mono',monospace; font-size:0.6rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--ink-light); text-align:center; padding:0.5rem; border-top:1px solid var(--rule); margin-bottom:2rem; }
+
+.primary-source-box { background:var(--cream-dark); border:1px solid var(--rule-strong); border-left:3px solid var(--rust); border-radius:0 4px 4px 0; padding:1.25rem 1.5rem; margin:2rem 0; }
+.primary-source-box .ps-label { font-family:'DM Mono',monospace; font-size:0.6rem; letter-spacing:0.18em; text-transform:uppercase; color:var(--rust); margin-bottom:0.5rem; display:block; }
+.primary-source-box blockquote { border:none; padding:0; margin:0.5rem 0; font-family:'Playfair Display',serif; font-style:italic; font-size:0.97rem; color:var(--ink); line-height:1.65; }
+.primary-source-box cite { display:block; font-family:'DM Mono',monospace; font-style:normal; font-size:0.6rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--ink-light); margin-top:0.4rem; }
+
+/* ── PDF / submission section ── */
+.submit-section {
+  background: var(--cream-dark);
+  border: 1px solid var(--rule-strong);
+  border-radius: 4px;
+  padding: 1.75rem 2rem;
+  margin: 2.5rem 0;
+}
+.submit-section h3 {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 0.4rem;
+}
+.submit-section p {
+  font-size: 0.9rem;
+  color: var(--ink-mid);
+  margin-bottom: 1.25rem;
+  line-height: 1.65;
+}
+.pdf-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: var(--ink);
+  color: var(--cream);
+  font-family: 'DM Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.75rem 1.4rem;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.2s;
+  margin-right: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+.pdf-btn:hover { background: var(--ink-mid); }
+.pdf-btn-icon { font-size: 1rem; }
+.canvas-submit-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: var(--canvas-blue);
+  color: #fff;
+  font-family: 'DM Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.75rem 1.4rem;
+  border-radius: 3px;
+  text-decoration: none;
+  transition: background 0.2s;
+  margin-bottom: 0.75rem;
+}
+.canvas-submit-btn:hover { background: #163570; text-decoration: none; }
+.pdf-status {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  color: var(--sage);
+  margin-top: 0.5rem;
+  min-height: 1.2em;
+}
+</style>
+</head>
+<body>
+
+<nav class="progress-strip">
+  <div class="progress-inner">
+    <a class="prog-step done" href="index.html"><span class="step-num">✓</span> Overview</a>
+    <a class="prog-step done" href="video.html"><span class="step-num">✓</span> Video</a>
+    <a class="prog-step done" href="reading-1.html"><span class="step-num">✓</span> Reading 1.1</a>
+    <a class="prog-step active" href="reading-2.html"><span class="step-num">4</span> Reading 1.2</a>
+    <a class="prog-step" href="primary-sources.html"><span class="step-num">5</span> Primary Sources</a>
+  </div>
+</nav>
+
+<header class="page-header">
+  <div class="header-inner">
+    <div class="page-eyebrow">HIST C1001 &nbsp;&middot;&nbsp; Week 1 &nbsp;&middot;&nbsp; January 11&ndash;17</div>
+    <h1>Reading 1.2</h1>
+    <p class="page-subtitle">A New Atlantic World: Conquest, Rivalry, and the Columbian Exchange</p>
+    <div class="header-chips">
+      <span class="chip chip-time">~60 min</span>
+      <span class="chip chip-due">Due Thursday</span>
+    </div>
+  </div>
+</header>
+
+<div id="page-content"><main>
+  <div class="notes-progress">
+    <span class="notes-progress-label">Reading 1.2 Notes</span>
+    <div class="notes-progress-bar-wrap"><div class="notes-progress-bar" id="progressBar"></div></div>
+    <span class="notes-progress-label" id="progressLabel">0 of 6 answered</span>
+  </div>
+
+  <div class="callout callout-note">
+    <span class="callout-label">About This Reading</span>
+    This page is a guide to <strong>Chapter 2</strong> of OpenStax <em>U.S. History</em>, a free online textbook. For more detail, maps, and images, <a href="https://openstax.org/books/us-history/pages/2-introduction" target="_blank" rel="noopener">open the chapter &rarr;</a>
+  </div>
+
+  <div class="reading-layout">
+    <div class="reading-body" id="readingBody">
+
+  <div id="s21">
+    <div class="section-marker">Chapter 2 &nbsp;&middot;&nbsp; Section 1</div>
+    <h2 class="section-title">2.1 Portuguese Exploration and Spanish Conquest</h2>
+    <p class="section-subtitle">Columbus, Cort&eacute;s, and Pizarro</p>
+    <div class="objectives-box">
+      <h4>Learning Objectives</h4>
+      <ul>
+        <li>Explain what Columbus and his sponsors were seeking</li>
+        <li>Analyze how small Spanish forces defeated large empires</li>
+      </ul>
+    </div>
+    <p>Portugal led the way. With royal support, including that of Prince Henry &ldquo;the Navigator,&rdquo; its sailors worked down the African coast, and in 1498 Vasco da Gama reached India by sailing around Africa. Spain needed a different route. <strong>Christopher Columbus</strong>, a sailor from Genoa, proposed to reach Asia by sailing west. Educated Europeans already knew that the earth was round. What Columbus got wrong was its size: he thought Asia was far closer than it is.</p>
+
+    <p>On October 12, 1492, his three ships reached an island in the Bahamas. He explored parts of Cuba and Hispaniola, believed he was near Asia, and called the people he met &ldquo;Indians.&rdquo; They were the <em class="key-term" title="The Indigenous people of much of the Caribbean, the first to meet Columbus">Ta&iacute;no</em>, farmers and skilled sailors with their own chiefdoms and trade networks. When Columbus came back in 1493 he brought seventeen ships and more than a thousand men. He came to stay.</p>
+
+    <p>To prevent conflict between the two Catholic powers, the <em class="key-term" title="The 1494 agreement that divided lands outside Europe between Spain and Portugal">Treaty of Tordesillas</em> of 1494 drew a line through the Atlantic. Spain claimed lands to the west, Portugal lands to the east, which later gave it Brazil. No one asked the people who lived there.</p>
+
+    <div class="question-block">
+      <div class="question-block-label">Reading Notes &mdash; Columbus and Tordesillas</div>
+      <div class="question-item">
+        <label class="question-text" for="q_1" style="display:block">What was Columbus looking for, what did he get wrong, and what does the Treaty of Tordesillas show about how Spain and Portugal saw the rest of the world?</label>
+        <div class="answer-requirement"><span>2–3 sentences</span><span class="req-tag">Include one direct quote</span></div>
+        <textarea class="answer-area" id="q_1" data-key="histc1001_w1_r2_q1" placeholder="Write in your own words. Include one quote from the reading in quotation marks."></textarea>
+        <div class="answer-meta"><span class="word-count" id="wc_q_1">0 words</span><span class="save-indicator" id="si_q_1">&#10003; Saved</span></div>
+      </div>
+    </div>
+
+    <h3>The Fall of Two Empires</h3>
+
+    <div class="figure-aside"><div class="figure-name">Malintzin (Do&ntilde;a Marina)</div><div class="figure-dates">c. 1500 &ndash; c. 1529</div>A Nahuatl-speaking woman given to Cort&eacute;s in slavery. Her command of languages made her his interpreter and adviser. She has been remembered as a traitor, a survivor, and a symbolic mother of modern Mexico.</div>
+
+    <p>In 1519 <strong>Hern&aacute;n Cort&eacute;s</strong> landed in Mexico with about five hundred men. He did not defeat the Aztec Empire with five hundred men. He had steel weapons, guns, and horses, and, with the help of <strong>Malintzin</strong>, he understood the politics of the region. Above all he had allies: thousands of warriors from Tlaxcala and other peoples who wanted to be free of Mexica power. Driven out of Tenochtitl&aacute;n in 1520, the Spanish and their allies returned to besiege it. By then smallpox had torn through the city. It fell in August 1521.</p>
+
+    <p>In 1532 <strong>Francisco Pizarro</strong> invaded the Inca Empire with fewer than two hundred men. He too arrived at a moment of crisis. An epidemic, probably smallpox, had reached the Andes ahead of him, and a civil war over the throne had just ended. Pizarro captured the emperor, <strong>Atahualpa</strong>, collected an enormous ransom in gold and silver, and then had him executed. Inca resistance went on for decades, until 1572.</p>
+
+    <div class="question-block">
+      <div class="question-block-label">Reading Notes &mdash; Explaining Conquest</div>
+      <div class="question-item">
+        <label class="question-text" for="q_2" style="display:block">Using examples from both Mexico and Peru, explain how small Spanish forces were able to defeat large empires. Which factor seems most important to you?</label>
+        <div class="answer-requirement"><span>2–3 sentences</span><span class="req-tag">Include one direct quote</span></div>
+        <textarea class="answer-area" id="q_2" data-key="histc1001_w1_r2_q2" placeholder="Write in your own words. Include one quote from the reading in quotation marks."></textarea>
+        <div class="answer-meta"><span class="word-count" id="wc_q_2">0 words</span><span class="save-indicator" id="si_q_2">&#10003; Saved</span></div>
+      </div>
+    </div>
+
+    <h3>Ruling the Conquered</h3>
+
+    <p>The Spanish crown rewarded conquerors through the <em class="key-term" title="A grant giving a Spaniard the right to the labor and tribute of Indigenous people, in return for protecting and Christianizing them">encomienda</em>. It gave a Spaniard the right to the labor of a group of Indigenous people, whom he was supposed to protect and instruct in Christianity. In practice it was often close to slavery. People were worked to exhaustion in mines and fields.</p>
+
+    <p>Some Spaniards protested. The priest <strong>Bartolom&eacute; de Las Casas</strong>, who had once held an encomienda himself, spent decades denouncing the violence he had seen. His campaign helped bring about the <strong>New Laws of 1542</strong>, which were meant to limit the encomienda, though colonists resisted and enforcement was weak. His record is complicated: early on he suggested bringing enslaved Africans to spare Native people, a position he later regretted. You will read him this week.</p>
+
+    <div class="question-block">
+      <div class="question-block-label">Reading Notes &mdash; The Encomienda and Its Critics</div>
+      <div class="question-item">
+        <label class="question-text" for="q_3" style="display:block">What was the encomienda supposed to do, what did it do in practice, and why is Las Casas a complicated figure?</label>
+        <div class="answer-requirement"><span>2–3 sentences</span><span class="req-tag">Include one direct quote</span></div>
+        <textarea class="answer-area" id="q_3" data-key="histc1001_w1_r2_q3" placeholder="Write in your own words. Include one quote from the reading in quotation marks."></textarea>
+        <div class="answer-meta"><span class="word-count" id="wc_q_3">0 words</span><span class="save-indicator" id="si_q_3">&#10003; Saved</span></div>
+      </div>
+    </div>
+
+
+  </div>
+
+  <div id="s22">
+    <div class="section-marker">Chapter 2 &nbsp;&middot;&nbsp; Sections 2 &amp; 3</div>
+    <h2 class="section-title">2.2&ndash;2.3 Religious Upheaval and Spain&rsquo;s Rivals</h2>
+    <p class="section-subtitle">The Reformation crosses the Atlantic</p>
+    <div class="objectives-box">
+      <h4>Learning Objectives</h4>
+      <ul>
+        <li>Explain how the Protestant Reformation shaped colonial rivalry</li>
+        <li>Compare the goals of the French, Dutch, and English</li>
+      </ul>
+    </div>
+    <p>In 1517 the German monk <strong>Martin Luther</strong> publicly challenged the Catholic Church over the sale of <em class="key-term" title="Grants by the Catholic Church that reduced the punishment for sins; their sale was a main target of Luther&rsquo;s protest">indulgences</em>. His protest grew into the <em class="key-term" title="The movement, beginning in 1517, that broke the religious unity of western Europe">Protestant Reformation</em>, which split western Christianity. In England, Henry VIII broke with Rome in the 1530s when the pope refused to annul his marriage. English reformers who wanted to &ldquo;purify&rdquo; the new Church of England of Catholic practices became known as <strong>Puritans</strong>.</p>
+
+    <p>Religious division turned competition for empire into something more dangerous. Spain saw itself as the defender of the Catholic faith. Its Protestant rivals saw Spain&rsquo;s treasure fleets as a fair target. They also translated and reprinted Las Casas, using his evidence to paint Spaniards as uniquely cruel, the &ldquo;Black Legend&rdquo; of this week&rsquo;s video, while planning colonies of their own.</p>
+
+    <p>Each rival followed its own path. The <strong>French</strong> founded Quebec in 1608. Few in number and dependent on the fur trade, they relied on alliances with Native nations. The <strong>Dutch</strong>, the leading commercial power of the age, set up trading posts along the Hudson River, and their settlement at New Amsterdam later became New York. The <strong>English</strong> came late. Their colony at Roanoke failed in the 1580s, and its last settlers vanished. In 1607 they tried again at Jamestown, in Virginia, where next week begins.</p>
+
+    <div class="question-block">
+      <div class="question-block-label">Reading Notes &mdash; Religion and Rivalry</div>
+      <div class="question-item">
+        <label class="question-text" for="q_4" style="display:block">How did the Protestant Reformation change the competition for colonies? Use one rival of Spain as your example.</label>
+        <div class="answer-requirement"><span>2–3 sentences</span><span class="req-tag">Include one direct quote</span></div>
+        <textarea class="answer-area" id="q_4" data-key="histc1001_w1_r2_q4" placeholder="Write in your own words. Include one quote from the reading in quotation marks."></textarea>
+        <div class="answer-meta"><span class="word-count" id="wc_q_4">0 words</span><span class="save-indicator" id="si_q_4">&#10003; Saved</span></div>
+      </div>
+    </div>
+
+
+  </div>
+
+  <div id="s24">
+    <div class="section-marker">Chapter 2 &nbsp;&middot;&nbsp; Section 4</div>
+    <h2 class="section-title">2.4 New Worlds in the Americas</h2>
+    <p class="section-subtitle">Labor, commerce, and the Columbian Exchange</p>
+    <div class="objectives-box">
+      <h4>Learning Objectives</h4>
+      <ul>
+        <li>Explain why Europeans turned to enslaved African labor</li>
+        <li>Evaluate the consequences of the Columbian Exchange</li>
+      </ul>
+    </div>
+    <p>Colonies were meant to make their rulers rich. Under the theory later called <em class="key-term" title="The economic theory that a nation&rsquo;s power depends on its wealth in gold and silver, and that colonies exist to enrich the home country">mercantilism</em>, wealth was limited, power depended on holding as much of it as possible, and colonies existed to benefit the home country. Silver from Mexico and from Potos&iacute;, in the Andes, poured into Spain and on through Europe to Asia.</p>
+
+    <p>The crop that changed the Atlantic most was <strong>sugar</strong>. It was hugely profitable, and the work was brutal. As disease and overwork killed Indigenous laborers, Europeans turned to enslaved Africans. Over roughly three and a half centuries, about 12.5 million Africans were forced onto ships bound across the Atlantic. Nearly two million died on the crossing, known as the <em class="key-term" title="The forced voyage of enslaved Africans across the Atlantic">Middle Passage</em>. Most of the survivors were taken to Brazil and the Caribbean. Fewer than one in twenty came directly to mainland North America.</p>
+
+    <div class="question-block">
+      <div class="question-block-label">Reading Notes &mdash; Sugar and Slavery</div>
+      <div class="question-item">
+        <label class="question-text" for="q_5" style="display:block">Why did Europeans turn to enslaved African labor in the Americas, and what role did sugar play?</label>
+        <div class="answer-requirement"><span>2–3 sentences</span><span class="req-tag">Include one direct quote</span></div>
+        <textarea class="answer-area" id="q_5" data-key="histc1001_w1_r2_q5" placeholder="Write in your own words. Include one quote from the reading in quotation marks."></textarea>
+        <div class="answer-meta"><span class="word-count" id="wc_q_5">0 words</span><span class="save-indicator" id="si_q_5">&#10003; Saved</span></div>
+      </div>
+    </div>
+
+    <h3>The Columbian Exchange</h3>
+
+    <p>The historian Alfred Crosby gave a name to the movement of plants, animals, people, and diseases that began in 1492: the <em class="key-term" title="The transfer of plants, animals, people, and diseases between the Americas and the rest of the world after 1492; the term was coined by Alfred Crosby">Columbian Exchange</em>. From the Americas came corn, potatoes, tomatoes, cacao, and tobacco. Potatoes and corn fed growing populations in Europe, Africa, and Asia. From Europe, Africa, and Asia came wheat, sugarcane, cattle, pigs, and horses. Horses would transform life on the Great Plains.</p>
+
+    <p>The deadliest travelers were invisible. People in the Americas had never been exposed to smallpox, measles, or influenza and had no immunity. In what historians call <em class="key-term" title="Epidemics among a population with no previous exposure to a disease, and so no immunity">virgin soil epidemics</em>, these diseases killed on a staggering scale. Estimates vary widely, but many scholars believe the Indigenous population of the Americas fell by as much as 90 percent in the century and a half after 1492. Disease did not act alone. War, enslavement, hunger, and forced labor left people weaker and made recovery harder.</p>
+
+    <p>Native peoples were not simply victims, and they did not vanish. They fought, negotiated, moved, adopted new animals and tools, and built new communities from the survivors of old ones. The Europeans who settled North America in the 1600s did not enter an empty wilderness. They entered a land that had recently been emptied, and that was still home to powerful nations.</p>
+
+    <div class="question-block">
+      <div class="question-block-label">Reading Notes &mdash; The Columbian Exchange</div>
+      <div class="question-item">
+        <label class="question-text" for="q_6" style="display:block">Who gained and who lost from the Columbian Exchange? Based on both readings, is &ldquo;exchange&rdquo; a good word for what happened after 1492?</label>
+        <div class="answer-requirement"><span>3–4 sentences</span><span class="req-tag">Include one direct quote</span></div>
+        <textarea class="answer-area" id="q_6" data-key="histc1001_w1_r2_q6" placeholder="Write in your own words. Include one quote from the reading in quotation marks."></textarea>
+        <div class="answer-meta"><span class="word-count" id="wc_q_6">0 words</span><span class="save-indicator" id="si_q_6">&#10003; Saved</span></div>
+      </div>
+    </div>
+
+
+  </div>
+
+    </div>
+
+    <aside class="reading-sidebar">
+      <div class="sidebar-card"><h4>On This Page</h4><ul>      <li><a href="#s21">2.1 Conquest</a></li>
+      <li><a href="#s22">2.2&ndash;2.3 Rivals</a></li>
+      <li><a href="#s24">2.4 New Worlds</a></li>
+</ul></div>
+      <div class="sidebar-card"><h4>Key Figures</h4><ul>      <li>Christopher Columbus</li>
+      <li>Hern&aacute;n Cort&eacute;s</li>
+      <li>Malintzin</li>
+      <li>Francisco Pizarro</li>
+      <li>Atahualpa</li>
+      <li>Bartolom&eacute; de Las Casas</li>
+      <li>Martin Luther</li>
+</ul></div>
+      <div class="sidebar-card"><h4>Key Terms</h4><ul>      <li>Ta&iacute;no</li>
+      <li>Treaty of Tordesillas</li>
+      <li>Encomienda</li>
+      <li>New Laws of 1542</li>
+      <li>Protestant Reformation</li>
+      <li>Black Legend</li>
+      <li>Mercantilism</li>
+      <li>Middle Passage</li>
+      <li>Columbian Exchange</li>
+      <li>Virgin soil epidemics</li>
+</ul></div>
+      <div class="sidebar-card"><h4>Notes Reminder</h4><ul>      <li>Answer in your own words</li>
+      <li>Include one direct quote per question</li>
+      <li>Answers save automatically in this browser</li>
+</ul></div>
+    </aside>
+  </div>
+
+  <div class="submit-section">
+    <h3>&#x1F4C4; Download Your Reading Notes</h3>
+    <p>When you have finished both readings, download all 12 answers as one PDF. This is what you submit to Canvas for the 20-point Reading Notes assignment.</p>
+    <button class="pdf-btn" type="button" onclick="generatePDF()"><span class="pdf-btn-icon">&#x2B07;</span> Download Notes PDF</button>
+    <div class="pdf-status" id="pdfStatus" role="status"></div>
+  </div>
+
+  <div class="callout callout-task">
+    <span class="callout-label">Next: Primary Sources</span>
+    Continue to the <strong>Primary Sources</strong> page to read Columbus and Las Casas before the Canvas discussion.
+  </div>
+
+  <div class="page-footer">
+    <a class="nav-btn nav-btn-prev" href="reading-1.html">&larr; Reading 1.1</a>
+    <span class="footer-label">Page 4 of 5 &nbsp;&middot;&nbsp; Reading 1.2</span>
+    <a class="nav-btn nav-btn-next" href="primary-sources.html">Primary Sources &rarr;</a>
+  </div>
+</main></div>
+<script src="../supabase-config.js"></script>
+<script>
+var NOTES = {
+  week: 'w1',
+  title: 'Week 1: Worlds Collide',
+  file: 'HISTC1001-Week1-ReadingNotes.pdf',
+  parts: [
+    { heading: 'Reading 1.1 — Chapter 1', prefix: 'histc1001_w1_r1_q', labels: [
+      'Mesoamerica and the Andes', 'North American Societies', 'The Black Death and Trade',
+      'Spain in 1492', 'West Africa and Slavery', 'Comparing Three Worlds'] },
+    { heading: 'Reading 1.2 — Chapter 2', prefix: 'histc1001_w1_r2_q', labels: [
+      'Columbus and Tordesillas', 'Explaining Conquest', 'The Encomienda and Its Critics',
+      'Religion and Rivalry', 'Sugar and Slavery', 'The Columbian Exchange'] }
+  ]
+};
+</script>
+<script src="../reading.js"></script>
+<script src="../page-log.js" data-week="w1" data-page="reading-2"></script>
+</body>
+</html>
