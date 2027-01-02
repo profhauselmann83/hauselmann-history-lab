@@ -121,6 +121,6 @@ CREATE POLICY "Allow public select on gate_entries"
 -- -------------------------------------------------------------
 -- SELECT week_id, page, count(*) AS views, max(viewed_at) AS latest
 -- FROM page_views
--- WHERE viewed_at >= '2026-10-15'
+-- WHERE viewed_at >= '2027-03-04'
 -- GROUP BY week_id, page
 -- ORDER BY week_id, page;
