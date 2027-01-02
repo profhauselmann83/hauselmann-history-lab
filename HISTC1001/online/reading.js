@@ -2,6 +2,7 @@
  * HIST C1001 — Reading notes (shared by reading and primary source pages)
  * - Saves each .answer-area to this browser under its data-key
  * - Tracks progress and word counts
+ * - Blocks pasting and dropping text into answers, with a short message
  * - generatePDF(): builds the notes PDF from the page's NOTES object
  *   (see week1/primary-sources.html) and logs the download to Supabase
  */
@@ -39,6 +40,30 @@
     });
     ta.addEventListener('blur', function () { clearTimeout(timer); save(ta); });
   });
+  /* ── No pasting: students type their own answers ── */
+  function noPaste(ta) {
+    var id = 'np_' + ta.id, m = byId(id);
+    if (!m) {
+      m = document.createElement('div');
+      m.id = id; m.className = 'no-paste-msg'; m.setAttribute('role', 'alert');
+      m.style.cssText = 'font-size:0.85rem;color:#8c3a1e;margin-top:0.4rem;';
+      ta.insertAdjacentElement('afterend', m);
+    }
+    m.textContent = 'Pasting is turned off. Please type your answer in your own words, including any quotes.';
+    clearTimeout(m.timer);
+    m.timer = setTimeout(function () { m.textContent = ''; }, 6000);
+  }
+  areas.forEach(function (ta) {
+    function block(e) { e.preventDefault(); noPaste(ta); }
+    ta.addEventListener('paste', block);
+    ta.addEventListener('drop', block);
+    // Some phone keyboards insert the clipboard without a paste event.
+    // Spelling corrections and dictation use other input types and still work.
+    ta.addEventListener('beforeinput', function (e) {
+      if (/^insertFrom(Paste|Drop|Yank)/.test(e.inputType)) block(e);
+    });
+  });
+
   showProgress();
   window.saveAllAnswers = function () { areas.forEach(save); };
 })();
