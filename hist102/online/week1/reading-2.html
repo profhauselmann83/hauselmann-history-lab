@@ -6,7 +6,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Reading 2.2 — Sections 16.3 &amp; 16.4 | HIST C1002</title>
 <link rel="stylesheet" href="../style.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
 .reading-body {  }
 
@@ -552,19 +551,10 @@
 
   </div>
 
-  <!-- ══ DOWNLOAD NOTES PDF ══ -->
-  <div class="submit-section" style="margin-top:2.5rem">
-    <h3>&#x1F4C4; Download Your Reading Notes</h3>
-    <p>You've completed both readings. Download your notes as a PDF — this is what you'll submit to Canvas for the 20-point Notes &amp; Close Reading assignment.</p>
-    <button class="pdf-btn" onclick="generatePDF()">
-      <span class="pdf-btn-icon">&#x2B07;</span> Download Notes PDF
-    </button>
-    <div class="pdf-status" id="pdfStatus"></div>
-  </div>
 
   <div class="callout callout-task" style="margin-top:2rem">
     <span class="callout-label">Next: Primary Sources</span>
-    You've finished both readings and downloaded your notes. Continue to the <strong>Primary Sources</strong> page to read the Stevens and Johnson documents before the Canvas discussion.
+    You've finished both readings, and your answers are saved. Continue to the <strong>Primary Sources</strong> page to read the Stevens and Johnson documents and answer the questions under each one. You'll download all 24 answers as one PDF at the end of that page.
   </div>
 
   <div class="license-box">
@@ -621,162 +611,6 @@ document.querySelectorAll('.answer-area').forEach(ta=>{
 
 loadAnswers();
 
-// ── PDF Generation ──
-function getStoredName(){
-  try {
-    var token = localStorage.getItem('hist102_access_w1');
-    if(token){ var d=JSON.parse(token); return d.name||'Student'; }
-  } catch(e){}
-  return 'Student';
-}
-
-function generatePDF(){
-  var status = document.getElementById('pdfStatus');
-  status.textContent = 'Generating PDF…';
-
-  try {
-    var { jsPDF } = window.jspdf;
-    var doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'letter' });
-
-    var margin = 20;
-    var pageW = 215.9;
-    var usableW = pageW - margin*2;
-    var y = margin;
-    var lineH = 6;
-
-    function checkPage(needed){
-      if(y + needed > 270){ doc.addPage(); y = margin; }
-    }
-
-    // Header
-    doc.setFillColor(26,21,16);
-    doc.rect(0,0,pageW,28,'F');
-    doc.setTextColor(247,242,232);
-    doc.setFont('helvetica','bold');
-    doc.setFontSize(14);
-    doc.text('HIST C1002 — Reading Notes', margin, 13);
-    doc.setFont('helvetica','normal');
-    doc.setFontSize(9);
-    doc.text('Week 1: Reconstruction and Its Aftermath  ·  Sections 16.1–16.4', margin, 20);
-    doc.setTextColor(154,111,42);
-    doc.text(getStoredName(), pageW-margin, 20, {align:'right'});
-
-    y = 36;
-    doc.setTextColor(26,21,16);
-
-    var r1Labels = [
-      'Q1 — The President\'s Plan',
-      'Q2 — The Thirteenth Amendment',
-      'Q3 — Andrew Johnson',
-      'Q4 — The Freedmen\'s Bureau',
-      'Q5 — Black Codes',
-      'Q6 — The Fourteenth Amendment'
-    ];
-    var r2Labels = [
-      'Q7 — Military Reconstruction & Impeachment',
-      'Q8 — The Fifteenth Amendment',
-      'Q9 — The KKK and Federal Response',
-      'Q10 — Redeemers and Violence',
-      'Q11 — The Compromise of 1877 & Legacy',
-      'Q12 — Why Reconstruction Ended'
-    ];
-
-    // Reading 2.1 section
-    doc.setFillColor(237,229,212);
-    doc.rect(margin,y,usableW,8,'F');
-    doc.setFont('helvetica','bold');
-    doc.setFontSize(10);
-    doc.setTextColor(26,21,16);
-    doc.text('Reading 2.1 — Sections 16.1 & 16.2', margin+3, y+5.5);
-    y += 12;
-
-    ['hist102_w1_r1_q1','hist102_w1_r1_q2','hist102_w1_r1_q3',
-     'hist102_w1_r1_q4','hist102_w1_r1_q5','hist102_w1_r1_q6'].forEach(function(key,i){
-      var ans = '';
-      try{ ans = localStorage.getItem(key)||''; }catch(e){}
-      var label = r1Labels[i];
-
-      checkPage(20);
-      doc.setFont('helvetica','bold');
-      doc.setFontSize(9);
-      doc.setTextColor(154,111,42);
-      doc.text(label, margin, y);
-      y += 5;
-
-      doc.setFont('helvetica','normal');
-      doc.setFontSize(9.5);
-      doc.setTextColor(58,48,40);
-      var lines = doc.splitTextToSize(ans||'[No answer recorded]', usableW);
-      lines.forEach(function(ln){
-        checkPage(lineH);
-        doc.text(ln, margin, y);
-        y += lineH;
-      });
-      y += 4;
-    });
-
-    y += 4;
-
-    // Reading 2.2 section
-    checkPage(12);
-    doc.setFillColor(237,229,212);
-    doc.rect(margin,y,usableW,8,'F');
-    doc.setFont('helvetica','bold');
-    doc.setFontSize(10);
-    doc.setTextColor(26,21,16);
-    doc.text('Reading 2.2 — Sections 16.3 & 16.4', margin+3, y+5.5);
-    y += 12;
-
-    ['hist102_w1_r2_q1','hist102_w1_r2_q2','hist102_w1_r2_q3',
-     'hist102_w1_r2_q4','hist102_w1_r2_q5','hist102_w1_r2_q6'].forEach(function(key,i){
-      var ans = '';
-      try{ ans = localStorage.getItem(key)||''; }catch(e){}
-      var label = r2Labels[i];
-
-      checkPage(20);
-      doc.setFont('helvetica','bold');
-      doc.setFontSize(9);
-      doc.setTextColor(154,111,42);
-      doc.text(label, margin, y);
-      y += 5;
-
-      doc.setFont('helvetica','normal');
-      doc.setFontSize(9.5);
-      doc.setTextColor(58,48,40);
-      var lines = doc.splitTextToSize(ans||'[No answer recorded]', usableW);
-      lines.forEach(function(ln){
-        checkPage(lineH);
-        doc.text(ln, margin, y);
-        y += lineH;
-      });
-      y += 4;
-    });
-
-    // Footer
-    var pageCount = doc.internal.getNumberOfPages();
-    for(var p=1;p<=pageCount;p++){
-      doc.setPage(p);
-      doc.setFontSize(7.5);
-      doc.setTextColor(150,140,130);
-      doc.text('HIST C1002 · Week 1 Reading Notes · profhauselmann.org', margin, 272);
-      doc.text('Page '+p+' of '+pageCount, pageW-margin, 272, {align:'right'});
-    }
-
-    var fname = 'HISTC1002-Week1-ReadingNotes.pdf';
-    doc.save(fname);
-
-    // Log to Supabase
-    try{
-      var tok = JSON.parse(localStorage.getItem('hist102_access_w1') || '{}');
-      sbInsert('pdf_downloads',{ student_name:tok.name||'Student', student_w_num:tok.wnum||'', week_id:'w1', filename:fname });
-    }catch(e){}
-    status.textContent = '✓ PDF saved — upload to Canvas to complete the assignment.';
-
-  } catch(err){
-    status.textContent = 'Error generating PDF. Please try again.';
-    console.error(err);
-  }
-}
 </script>
 
 <script src="../supabase-config.js"></script>

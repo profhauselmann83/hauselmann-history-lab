@@ -271,7 +271,49 @@
       color: var(--ink-light);
       font-style: italic;
     }
-  </style>
+  .question-item { margin-bottom:1.5rem; }
+.question-item:last-child { margin-bottom:0; }
+.question-text { font-family:'Playfair Display',serif; font-size:0.97rem; font-weight:600; color:var(--ink); margin-bottom:0.5rem; line-height:1.45; }
+.answer-requirement { font-size:0.78rem; color:var(--ink-light); font-style:italic; margin-bottom:0.6rem; display:flex; gap:1rem; flex-wrap:wrap; align-items:center; }
+.req-tag { font-family:'DM Mono',monospace; font-size:0.6rem; font-style:normal; letter-spacing:0.08em; text-transform:uppercase; color:var(--rust); background:rgba(140,58,30,0.07); border:1px solid rgba(140,58,30,0.2); border-radius:2px; padding:0.1rem 0.4rem; }
+.answer-area { width:100%; min-height:110px; padding:0.75rem 1rem; border:1px solid var(--rule-strong); border-radius:3px; background:var(--cream); font-family:'Source Serif 4',Georgia,serif; font-size:0.92rem; font-weight:300; color:var(--ink); line-height:1.7; resize:vertical; transition:border-color .2s,box-shadow .2s; -webkit-user-select:text; user-select:text; }
+.answer-area:focus { outline:none; border-color:var(--gold); box-shadow:0 0 0 3px rgba(154,111,42,0.1); }
+.answer-area::placeholder { color:var(--ink-light); opacity:0.6; font-style:italic; }
+.answer-meta { display:flex; justify-content:space-between; align-items:center; margin-top:0.4rem; }
+.word-count { font-family:'DM Mono',monospace; font-size:0.62rem; letter-spacing:0.08em; color:var(--ink-light); }
+.word-count.low { color:var(--rust); }
+.word-count.good { color:var(--sage); }
+.save-indicator { font-family:'DM Mono',monospace; font-size:0.58rem; letter-spacing:0.08em; color:var(--sage); opacity:0; transition:opacity .3s; }
+.save-indicator.visible { opacity:1; }
+.question-text { display:block; }
+.answer-area { box-sizing:border-box; }
+.notes-progress { background:var(--cream-dark); border:1px solid var(--rule-strong); border-radius:4px; padding:0.9rem 1.25rem; margin-bottom:2rem; display:flex; align-items:center; gap:1rem; }
+.notes-progress-bar-wrap { flex:1; height:6px; background:var(--cream-deep); border-radius:3px; overflow:hidden; }
+.notes-progress-bar { height:100%; background:var(--gold); border-radius:3px; transition:width .4s ease; width:0%; }
+.notes-progress-label { font-family:'DM Mono',monospace; font-size:0.62rem; letter-spacing:0.08em; white-space:nowrap; color:var(--ink-light); }
+@media(max-width:480px){ .notes-progress { flex-wrap:wrap; } }
+    .pdf-section { background:var(--cream-dark); border:1px solid var(--rule-strong); border-top:3px solid var(--sage); border-radius:0 0 4px 4px; padding:1.75rem; margin:2.5rem 0; }
+    .pdf-section-label { font-family:'DM Mono',monospace; font-size:0.6rem; letter-spacing:0.2em; text-transform:uppercase; color:var(--sage); margin-bottom:0.75rem; }
+    .pdf-section h3 { font-family:'Playfair Display',serif; font-size:1.1rem; font-weight:700; color:var(--ink); margin-bottom:0.5rem; }
+    .pdf-section p { font-size:0.9rem; color:var(--ink-mid); margin-bottom:1.25rem; line-height:1.65; }
+    .pdf-btn { display:inline-flex; align-items:center; gap:0.6rem; padding:0.85rem 1.75rem; background:var(--sage); border:none; border-radius:3px; color:#fff; font-family:'DM Mono',monospace; font-size:0.72rem; letter-spacing:0.1em; text-transform:uppercase; font-weight:500; cursor:pointer; transition:background .2s,transform .1s; }
+    .pdf-btn:hover { background:#2e4a3e; transform:translateY(-1px); }
+    .pdf-btn:disabled { opacity:0.5; cursor:not-allowed; transform:none; }
+    .pdf-msg { margin-top:0.85rem; font-family:'DM Mono',monospace; font-size:0.68rem; letter-spacing:0.06em; color:var(--sage); display:none; }
+    .pdf-msg.visible { display:block; }
+.evidence-chart .year-options { display:block; margin-bottom:0.5rem; }
+@media(max-width:640px){
+  .evidence-chart, .evidence-chart tbody, .evidence-chart tr, .evidence-chart td { display:block; width:auto; }
+  .evidence-chart thead { display:none; }
+  .evidence-chart tr { margin-bottom:1rem; }
+  .evidence-chart td + td { border-top:0; }
+  .evidence-chart td:nth-child(2)::before { content:'Clues that suggest when it was written'; }
+  .evidence-chart td:nth-child(3)::before { content:'Which year, and why?'; }
+  .evidence-chart td::before { display:block; font-weight:600; margin-bottom:0.3rem; }
+}
+
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body>
 
@@ -306,6 +348,14 @@
   </div>
 
   <p class="intro-text">The Gilded Age produced two major crises of American democracy at the same time &mdash; one playing out in the industrial East and Midwest, the other on the western frontier. Mary Elizabeth Lease and William Jennings Bryan were two of the most powerful voices of the Populist movement that emerged from the first crisis: a movement of farmers, debtors, and laborers who believed the political system had been captured by monopoly interests and Wall Street. The four documents in Source Analysis 2.2 trace a different but parallel story: how U.S. policy toward Native nations shifted across a century, from the forced allotment of tribal lands in the 1880s to the self-determination policy that Nixon announced in 1970. Read each document closely. Pay attention not only to <em>what</em> is being argued, but <em>how</em> &mdash; the language each source uses, the audience it addresses, and what it reveals about the moment it was written.</p>
+
+  <p class="intro-text">Answer the questions under each document and fill in the evidence chart. Your answers save in this browser, just like your reading notes, and go into the same PDF.</p>
+
+  <div class="notes-progress">
+    <span class="notes-progress-label">Source Notes</span>
+    <div class="notes-progress-bar-wrap"><div class="notes-progress-bar" id="progressBar"></div></div>
+    <span class="notes-progress-label" id="progressLabel">0 of 28 answered</span>
+  </div>
 
   <div class="callout callout-note">
     <span class="callout-label">As You Read, Keep These Questions in Mind</span>
@@ -359,13 +409,32 @@
     <div class="doc-source">Source: Speech by Mary Elizabeth Lease to the Women's Christian Temperance Union, 1890.</div>
 
     <div class="guiding-qs">
-      <div class="gq-label">Guiding Questions</div>
-      <ol>
-        <li>Who is Lease's audience in this speech, and how does that shape what she emphasizes? What would she say differently to a different audience?</li>
-        <li>Lease frames the Populist movement in explicitly religious terms. Identify at least two religious references and explain what political work they are doing. Why would this framing be effective with her audience?</li>
-        <li>What specific economic grievances does Lease name? How do they connect to the readings you've done this week on the Gilded Age?</li>
-        <li>Lease says women are "amply qualified to go hand-in-hand" with men to the polls. Given that women could not yet vote in most states in 1890, what does this statement suggest about the relationship between the Populist movement and women's political participation?</li>
-      </ol>
+      <div class="gq-label">Guiding Questions &mdash; Your Responses</div>
+        <div class="question-item">
+          <label class="question-text" for="sa1a_q1">1. Who is Lease's audience in this speech, and how does that shape what she emphasizes? What would she say differently to a different audience?</label>
+          <div class="answer-requirement"><span>2&ndash;3 sentences</span><span class="req-tag">Point to the text</span></div>
+          <textarea class="answer-area" id="sa1a_q1" data-key="hist102_w2_sa1a_q1" data-part="Source Analysis 2.1 — Document A, Mary Elizabeth Lease" data-label="Audience" placeholder="Answer in your own words. Mention a detail or short quote from the source."></textarea>
+          <div class="answer-meta"><span class="word-count" id="wc_sa1a_q1">0 words</span><span class="save-indicator" id="si_sa1a_q1">&#10003; Saved</span></div>
+        </div>
+        <div class="question-item">
+          <label class="question-text" for="sa1a_q2">2. Lease frames the Populist movement in explicitly religious terms. Identify at least two religious references and explain what political work they are doing. Why would this framing be effective with her audience?</label>
+          <div class="answer-requirement"><span>2&ndash;3 sentences</span><span class="req-tag">Point to the text</span></div>
+          <textarea class="answer-area" id="sa1a_q2" data-key="hist102_w2_sa1a_q2" data-part="Source Analysis 2.1 — Document A, Mary Elizabeth Lease" data-label="Religious References" placeholder="Answer in your own words. Mention a detail or short quote from the source."></textarea>
+          <div class="answer-meta"><span class="word-count" id="wc_sa1a_q2">0 words</span><span class="save-indicator" id="si_sa1a_q2">&#10003; Saved</span></div>
+        </div>
+        <div class="question-item">
+          <label class="question-text" for="sa1a_q3">3. What specific economic grievances does Lease name? How do they connect to the readings you've done this week on the Gilded Age?</label>
+          <div class="answer-requirement"><span>2&ndash;3 sentences</span><span class="req-tag">Point to the text</span></div>
+          <textarea class="answer-area" id="sa1a_q3" data-key="hist102_w2_sa1a_q3" data-part="Source Analysis 2.1 — Document A, Mary Elizabeth Lease" data-label="Economic Grievances" placeholder="Answer in your own words. Mention a detail or short quote from the source."></textarea>
+          <div class="answer-meta"><span class="word-count" id="wc_sa1a_q3">0 words</span><span class="save-indicator" id="si_sa1a_q3">&#10003; Saved</span></div>
+        </div>
+        <div class="question-item">
+          <label class="question-text" for="sa1a_q4">4. Lease says women are "amply qualified to go hand-in-hand" with men to the polls. Given that women could not yet vote in most states in 1890, what does this statement suggest about the relationship between the Populist movement and women's political participation?</label>
+          <div class="answer-requirement"><span>2&ndash;3 sentences</span><span class="req-tag">Point to the text</span></div>
+          <textarea class="answer-area" id="sa1a_q4" data-key="hist102_w2_sa1a_q4" data-part="Source Analysis 2.1 — Document A, Mary Elizabeth Lease" data-label="Women and the Populist Movement" placeholder="Answer in your own words. Mention a detail or short quote from the source."></textarea>
+          <div class="answer-meta"><span class="word-count" id="wc_sa1a_q4">0 words</span><span class="save-indicator" id="si_sa1a_q4">&#10003; Saved</span></div>
+        </div>
+
     </div>
   </div>
 
@@ -401,13 +470,32 @@
     <div class="doc-source">Source: William Jennings Bryan, "Cross of Gold" speech at the Democratic National Convention, July 9, 1896.</div>
 
     <div class="guiding-qs">
-      <div class="gq-label">Guiding Questions</div>
-      <ol>
-        <li>Who gave this speech? When and where was it delivered, and who was his audience?</li>
-        <li>This speech was received with an extraordinary ovation by the convention. Based on the content of the speech, how do you think the audience felt about (a) big business, (b) religion, and (c) farmers? Use evidence from the speech to justify your answer.</li>
-        <li>Identify at least two similarities between Bryan's speech and Lease's speech (Document A). What might these similarities suggest about how Populist leaders appealed to people in the 1890s?</li>
-        <li>Bryan argues there are "two ideas of government" — that prosperity either trickles down from the wealthy or rises up from the masses. How does this framing map onto what you read this week about Gilded Age inequality? Which idea do you think was winning in practice in 1896?</li>
-      </ol>
+      <div class="gq-label">Guiding Questions &mdash; Your Responses</div>
+        <div class="question-item">
+          <label class="question-text" for="sa1b_q1">1. Who gave this speech? When and where was it delivered, and who was his audience?</label>
+          <div class="answer-requirement"><span>2&ndash;3 sentences</span><span class="req-tag">Point to the text</span></div>
+          <textarea class="answer-area" id="sa1b_q1" data-key="hist102_w2_sa1b_q1" data-part="Source Analysis 2.1 — Document B, William Jennings Bryan" data-label="Speaker, Setting, and Audience" placeholder="Answer in your own words. Mention a detail or short quote from the source."></textarea>
+          <div class="answer-meta"><span class="word-count" id="wc_sa1b_q1">0 words</span><span class="save-indicator" id="si_sa1b_q1">&#10003; Saved</span></div>
+        </div>
+        <div class="question-item">
+          <label class="question-text" for="sa1b_q2">2. This speech was received with an extraordinary ovation by the convention. Based on the content of the speech, how do you think the audience felt about (a) big business, (b) religion, and (c) farmers? Use evidence from the speech to justify your answer.</label>
+          <div class="answer-requirement"><span>2&ndash;3 sentences</span><span class="req-tag">Point to the text</span></div>
+          <textarea class="answer-area" id="sa1b_q2" data-key="hist102_w2_sa1b_q2" data-part="Source Analysis 2.1 — Document B, William Jennings Bryan" data-label="How the Audience Felt" placeholder="Answer in your own words. Mention a detail or short quote from the source."></textarea>
+          <div class="answer-meta"><span class="word-count" id="wc_sa1b_q2">0 words</span><span class="save-indicator" id="si_sa1b_q2">&#10003; Saved</span></div>
+        </div>
+        <div class="question-item">
+          <label class="question-text" for="sa1b_q3">3. Identify at least two similarities between Bryan's speech and Lease's speech (Document A). What might these similarities suggest about how Populist leaders appealed to people in the 1890s?</label>
+          <div class="answer-requirement"><span>2&ndash;3 sentences</span><span class="req-tag">Point to the text</span></div>
+          <textarea class="answer-area" id="sa1b_q3" data-key="hist102_w2_sa1b_q3" data-part="Source Analysis 2.1 — Document B, William Jennings Bryan" data-label="Bryan and Lease Compared" placeholder="Answer in your own words. Mention a detail or short quote from the source."></textarea>
+          <div class="answer-meta"><span class="word-count" id="wc_sa1b_q3">0 words</span><span class="save-indicator" id="si_sa1b_q3">&#10003; Saved</span></div>
+        </div>
+        <div class="question-item">
+          <label class="question-text" for="sa1b_q4">4. Bryan argues there are "two ideas of government" — that prosperity either trickles down from the wealthy or rises up from the masses. How does this framing map onto what you read this week about Gilded Age inequality? Which idea do you think was winning in practice in 1896?</label>
+          <div class="answer-requirement"><span>2&ndash;3 sentences</span><span class="req-tag">Point to the text</span></div>
+          <textarea class="answer-area" id="sa1b_q4" data-key="hist102_w2_sa1b_q4" data-part="Source Analysis 2.1 — Document B, William Jennings Bryan" data-label="Two Ideas of Government" placeholder="Answer in your own words. Mention a detail or short quote from the source."></textarea>
+          <div class="answer-meta"><span class="word-count" id="wc_sa1b_q4">0 words</span><span class="save-indicator" id="si_sa1b_q4">&#10003; Saved</span></div>
+        </div>
+
     </div>
   </div>
 
@@ -425,7 +513,7 @@
 
   <div class="callout callout-task">
     <span class="callout-label">Your Task &mdash; Chronological Reasoning</span>
-    Use the chart below to organize your evidence as you read the four documents. The documents were published in one of the following four years: <strong>1887, 1934, 1953, or 1970</strong>. After reading all four, decide which year each document was written &mdash; and explain what evidence in the text led you to that conclusion.
+    Type in the chart below to organize your evidence as you read the four documents. The documents were published in one of the following four years: <strong>1887, 1934, 1953, or 1970</strong>. After reading all four, decide which year each document was written &mdash; and explain what evidence in the text led you to that conclusion.
   </div>
 
   <div style="overflow-x:auto; margin: 1rem 0 2rem;">
@@ -440,23 +528,23 @@
       <tbody>
         <tr>
           <td><span class="doc-label">Doc A</span></td>
-          <td>&nbsp;</td>
-          <td><span class="year-options">1887 &nbsp;·&nbsp; 1934 &nbsp;·&nbsp; 1953 &nbsp;·&nbsp; 1970</span></td>
+          <td><textarea class="answer-area" id="sa2chart_a_clues" data-min="3" data-key="hist102_w2_sa2chart_a_clues" data-part="Source Analysis 2.2 — Evidence Chart" data-label="Doc A: Clues in the text" aria-label="Document A: Clues in the text" placeholder="Names, policies, or wording that hint at a date"></textarea><div class="answer-meta"><span class="word-count" id="wc_sa2chart_a_clues">0 words</span><span class="save-indicator" id="si_sa2chart_a_clues">&#10003; Saved</span></div></td>
+          <td><span class="year-options">1887 &nbsp;·&nbsp; 1934 &nbsp;·&nbsp; 1953 &nbsp;·&nbsp; 1970</span><textarea class="answer-area" id="sa2chart_a_year" data-min="3" data-key="hist102_w2_sa2chart_a_year" data-part="Source Analysis 2.2 — Evidence Chart" data-label="Doc A: Year and why" aria-label="Document A: Year and why" placeholder="Year, and your reason"></textarea><div class="answer-meta"><span class="word-count" id="wc_sa2chart_a_year">0 words</span><span class="save-indicator" id="si_sa2chart_a_year">&#10003; Saved</span></div></td>
         </tr>
         <tr>
           <td><span class="doc-label">Doc B</span></td>
-          <td>&nbsp;</td>
-          <td><span class="year-options">1887 &nbsp;·&nbsp; 1934 &nbsp;·&nbsp; 1953 &nbsp;·&nbsp; 1970</span></td>
+          <td><textarea class="answer-area" id="sa2chart_b_clues" data-min="3" data-key="hist102_w2_sa2chart_b_clues" data-part="Source Analysis 2.2 — Evidence Chart" data-label="Doc B: Clues in the text" aria-label="Document B: Clues in the text" placeholder="Names, policies, or wording that hint at a date"></textarea><div class="answer-meta"><span class="word-count" id="wc_sa2chart_b_clues">0 words</span><span class="save-indicator" id="si_sa2chart_b_clues">&#10003; Saved</span></div></td>
+          <td><span class="year-options">1887 &nbsp;·&nbsp; 1934 &nbsp;·&nbsp; 1953 &nbsp;·&nbsp; 1970</span><textarea class="answer-area" id="sa2chart_b_year" data-min="3" data-key="hist102_w2_sa2chart_b_year" data-part="Source Analysis 2.2 — Evidence Chart" data-label="Doc B: Year and why" aria-label="Document B: Year and why" placeholder="Year, and your reason"></textarea><div class="answer-meta"><span class="word-count" id="wc_sa2chart_b_year">0 words</span><span class="save-indicator" id="si_sa2chart_b_year">&#10003; Saved</span></div></td>
         </tr>
         <tr>
           <td><span class="doc-label">Doc C</span></td>
-          <td>&nbsp;</td>
-          <td><span class="year-options">1887 &nbsp;·&nbsp; 1934 &nbsp;·&nbsp; 1953 &nbsp;·&nbsp; 1970</span></td>
+          <td><textarea class="answer-area" id="sa2chart_c_clues" data-min="3" data-key="hist102_w2_sa2chart_c_clues" data-part="Source Analysis 2.2 — Evidence Chart" data-label="Doc C: Clues in the text" aria-label="Document C: Clues in the text" placeholder="Names, policies, or wording that hint at a date"></textarea><div class="answer-meta"><span class="word-count" id="wc_sa2chart_c_clues">0 words</span><span class="save-indicator" id="si_sa2chart_c_clues">&#10003; Saved</span></div></td>
+          <td><span class="year-options">1887 &nbsp;·&nbsp; 1934 &nbsp;·&nbsp; 1953 &nbsp;·&nbsp; 1970</span><textarea class="answer-area" id="sa2chart_c_year" data-min="3" data-key="hist102_w2_sa2chart_c_year" data-part="Source Analysis 2.2 — Evidence Chart" data-label="Doc C: Year and why" aria-label="Document C: Year and why" placeholder="Year, and your reason"></textarea><div class="answer-meta"><span class="word-count" id="wc_sa2chart_c_year">0 words</span><span class="save-indicator" id="si_sa2chart_c_year">&#10003; Saved</span></div></td>
         </tr>
         <tr>
           <td><span class="doc-label">Doc D</span></td>
-          <td>&nbsp;</td>
-          <td><span class="year-options">1887 &nbsp;·&nbsp; 1934 &nbsp;·&nbsp; 1953 &nbsp;·&nbsp; 1970</span></td>
+          <td><textarea class="answer-area" id="sa2chart_d_clues" data-min="3" data-key="hist102_w2_sa2chart_d_clues" data-part="Source Analysis 2.2 — Evidence Chart" data-label="Doc D: Clues in the text" aria-label="Document D: Clues in the text" placeholder="Names, policies, or wording that hint at a date"></textarea><div class="answer-meta"><span class="word-count" id="wc_sa2chart_d_clues">0 words</span><span class="save-indicator" id="si_sa2chart_d_clues">&#10003; Saved</span></div></td>
+          <td><span class="year-options">1887 &nbsp;·&nbsp; 1934 &nbsp;·&nbsp; 1953 &nbsp;·&nbsp; 1970</span><textarea class="answer-area" id="sa2chart_d_year" data-min="3" data-key="hist102_w2_sa2chart_d_year" data-part="Source Analysis 2.2 — Evidence Chart" data-label="Doc D: Year and why" aria-label="Document D: Year and why" placeholder="Year, and your reason"></textarea><div class="answer-meta"><span class="word-count" id="wc_sa2chart_d_year">0 words</span><span class="save-indicator" id="si_sa2chart_d_year">&#10003; Saved</span></div></td>
         </tr>
       </tbody>
     </table>
@@ -496,12 +584,26 @@
     <div class="doc-source">Source: "Assistant Secretary of the Interior Explains the Withdrawal Program," &Aacute;dahoon&iacute;l&iacute;g&iacute;&iacute; (Navajo Nation newspaper).</div>
 
     <div class="guiding-qs">
-      <div class="gq-label">Guiding Questions</div>
-      <ol>
-        <li>What specific policy is Mr. Lewis describing? In your own words, what would it mean for a tribe to go through "withdrawal"?</li>
-        <li>Lewis says the goal is for Indians to have "exactly the same status as all other American citizens." Does this framing present the policy as beneficial or harmful? What is it not saying?</li>
-        <li>What clues in the text &mdash; references to specific people, policies, or language &mdash; help you figure out approximately when this was written?</li>
-      </ol>
+      <div class="gq-label">Guiding Questions &mdash; Your Responses</div>
+        <div class="question-item">
+          <label class="question-text" for="sa2a_q1">1. What specific policy is Mr. Lewis describing? In your own words, what would it mean for a tribe to go through "withdrawal"?</label>
+          <div class="answer-requirement"><span>2&ndash;3 sentences</span><span class="req-tag">Point to the text</span></div>
+          <textarea class="answer-area" id="sa2a_q1" data-key="hist102_w2_sa2a_q1" data-part="Source Analysis 2.2 — Document A, The Withdrawal Program" data-label="What &quot;Withdrawal&quot; Means" placeholder="Answer in your own words. Mention a detail or short quote from the source."></textarea>
+          <div class="answer-meta"><span class="word-count" id="wc_sa2a_q1">0 words</span><span class="save-indicator" id="si_sa2a_q1">&#10003; Saved</span></div>
+        </div>
+        <div class="question-item">
+          <label class="question-text" for="sa2a_q2">2. Lewis says the goal is for Indians to have "exactly the same status as all other American citizens." Does this framing present the policy as beneficial or harmful? What is it not saying?</label>
+          <div class="answer-requirement"><span>2&ndash;3 sentences</span><span class="req-tag">Point to the text</span></div>
+          <textarea class="answer-area" id="sa2a_q2" data-key="hist102_w2_sa2a_q2" data-part="Source Analysis 2.2 — Document A, The Withdrawal Program" data-label="Beneficial or Harmful?" placeholder="Answer in your own words. Mention a detail or short quote from the source."></textarea>
+          <div class="answer-meta"><span class="word-count" id="wc_sa2a_q2">0 words</span><span class="save-indicator" id="si_sa2a_q2">&#10003; Saved</span></div>
+        </div>
+        <div class="question-item">
+          <label class="question-text" for="sa2a_q3">3. What clues in the text &mdash; references to specific people, policies, or language &mdash; help you figure out approximately when this was written?</label>
+          <div class="answer-requirement"><span>2&ndash;3 sentences</span><span class="req-tag">Point to the text</span></div>
+          <textarea class="answer-area" id="sa2a_q3" data-key="hist102_w2_sa2a_q3" data-part="Source Analysis 2.2 — Document A, The Withdrawal Program" data-label="Dating Clues" placeholder="Answer in your own words. Mention a detail or short quote from the source."></textarea>
+          <div class="answer-meta"><span class="word-count" id="wc_sa2a_q3">0 words</span><span class="save-indicator" id="si_sa2a_q3">&#10003; Saved</span></div>
+        </div>
+
     </div>
   </div>
 
@@ -531,12 +633,26 @@
     <div class="doc-source">Source: "The Indian Reservations," <em>The Mitchell Capital</em>, Mitchell, SD.</div>
 
     <div class="guiding-qs">
-      <div class="gq-label">Guiding Questions</div>
-      <ol>
-        <li>Who is the intended audience for this article? Whose interests does it represent? How can you tell?</li>
-        <li>The article describes the Crow Creek Indians as "the most civilized of the Sioux nation" who are "anxious to dispose of their surplus of land." What assumptions are embedded in this language? How might a member of the Crow Creek tribe have described the same situation?</li>
-        <li>What clues in the text help you determine approximately when this was written? What specific legislation is being discussed?</li>
-      </ol>
+      <div class="gq-label">Guiding Questions &mdash; Your Responses</div>
+        <div class="question-item">
+          <label class="question-text" for="sa2b_q1">1. Who is the intended audience for this article? Whose interests does it represent? How can you tell?</label>
+          <div class="answer-requirement"><span>2&ndash;3 sentences</span><span class="req-tag">Point to the text</span></div>
+          <textarea class="answer-area" id="sa2b_q1" data-key="hist102_w2_sa2b_q1" data-part="Source Analysis 2.2 — Document B, The Indian Reservations" data-label="Audience and Interests" placeholder="Answer in your own words. Mention a detail or short quote from the source."></textarea>
+          <div class="answer-meta"><span class="word-count" id="wc_sa2b_q1">0 words</span><span class="save-indicator" id="si_sa2b_q1">&#10003; Saved</span></div>
+        </div>
+        <div class="question-item">
+          <label class="question-text" for="sa2b_q2">2. The article describes the Crow Creek Indians as "the most civilized of the Sioux nation" who are "anxious to dispose of their surplus of land." What assumptions are embedded in this language? How might a member of the Crow Creek tribe have described the same situation?</label>
+          <div class="answer-requirement"><span>2&ndash;3 sentences</span><span class="req-tag">Point to the text</span></div>
+          <textarea class="answer-area" id="sa2b_q2" data-key="hist102_w2_sa2b_q2" data-part="Source Analysis 2.2 — Document B, The Indian Reservations" data-label="Assumptions in the Language" placeholder="Answer in your own words. Mention a detail or short quote from the source."></textarea>
+          <div class="answer-meta"><span class="word-count" id="wc_sa2b_q2">0 words</span><span class="save-indicator" id="si_sa2b_q2">&#10003; Saved</span></div>
+        </div>
+        <div class="question-item">
+          <label class="question-text" for="sa2b_q3">3. What clues in the text help you determine approximately when this was written? What specific legislation is being discussed?</label>
+          <div class="answer-requirement"><span>2&ndash;3 sentences</span><span class="req-tag">Point to the text</span></div>
+          <textarea class="answer-area" id="sa2b_q3" data-key="hist102_w2_sa2b_q3" data-part="Source Analysis 2.2 — Document B, The Indian Reservations" data-label="Dating Clues" placeholder="Answer in your own words. Mention a detail or short quote from the source."></textarea>
+          <div class="answer-meta"><span class="word-count" id="wc_sa2b_q3">0 words</span><span class="save-indicator" id="si_sa2b_q3">&#10003; Saved</span></div>
+        </div>
+
     </div>
   </div>
 
@@ -575,12 +691,26 @@
     <div class="doc-source">Source: "President Urges Wider Indian Role in Aid for Tribes," <em>The New York Times</em>.</div>
 
     <div class="guiding-qs">
-      <div class="gq-label">Guiding Questions</div>
-      <ol>
-        <li>Nixon "formally renounced a 17-year-old national policy." Based on what you've read in the other documents, which policy is he rejecting? How does Document A help you identify it?</li>
-        <li>Nixon speaks of "centuries of injustice" and "aggression, broken agreements, intermittent remorse and prolonged failure." How does this language compare to the language used in Documents A and B? What does the shift in rhetoric suggest about what had changed politically between those eras and this one?</li>
-        <li>What specific clues in the text help you date this document? What does "17-year-old national policy" tell you about when it was written?</li>
-      </ol>
+      <div class="gq-label">Guiding Questions &mdash; Your Responses</div>
+        <div class="question-item">
+          <label class="question-text" for="sa2c_q1">1. Nixon "formally renounced a 17-year-old national policy." Based on what you've read in the other documents, which policy is he rejecting? How does Document A help you identify it?</label>
+          <div class="answer-requirement"><span>2&ndash;3 sentences</span><span class="req-tag">Point to the text</span></div>
+          <textarea class="answer-area" id="sa2c_q1" data-key="hist102_w2_sa2c_q1" data-part="Source Analysis 2.2 — Document C, President Urges Wider Indian Role" data-label="The Policy Being Rejected" placeholder="Answer in your own words. Mention a detail or short quote from the source."></textarea>
+          <div class="answer-meta"><span class="word-count" id="wc_sa2c_q1">0 words</span><span class="save-indicator" id="si_sa2c_q1">&#10003; Saved</span></div>
+        </div>
+        <div class="question-item">
+          <label class="question-text" for="sa2c_q2">2. Nixon speaks of "centuries of injustice" and "aggression, broken agreements, intermittent remorse and prolonged failure." How does this language compare to the language used in Documents A and B? What does the shift in rhetoric suggest about what had changed politically between those eras and this one?</label>
+          <div class="answer-requirement"><span>2&ndash;3 sentences</span><span class="req-tag">Point to the text</span></div>
+          <textarea class="answer-area" id="sa2c_q2" data-key="hist102_w2_sa2c_q2" data-part="Source Analysis 2.2 — Document C, President Urges Wider Indian Role" data-label="A Shift in Language" placeholder="Answer in your own words. Mention a detail or short quote from the source."></textarea>
+          <div class="answer-meta"><span class="word-count" id="wc_sa2c_q2">0 words</span><span class="save-indicator" id="si_sa2c_q2">&#10003; Saved</span></div>
+        </div>
+        <div class="question-item">
+          <label class="question-text" for="sa2c_q3">3. What specific clues in the text help you date this document? What does "17-year-old national policy" tell you about when it was written?</label>
+          <div class="answer-requirement"><span>2&ndash;3 sentences</span><span class="req-tag">Point to the text</span></div>
+          <textarea class="answer-area" id="sa2c_q3" data-key="hist102_w2_sa2c_q3" data-part="Source Analysis 2.2 — Document C, President Urges Wider Indian Role" data-label="Dating Clues" placeholder="Answer in your own words. Mention a detail or short quote from the source."></textarea>
+          <div class="answer-meta"><span class="word-count" id="wc_sa2c_q3">0 words</span><span class="save-indicator" id="si_sa2c_q3">&#10003; Saved</span></div>
+        </div>
+
     </div>
   </div>
 
@@ -615,21 +745,44 @@
     <div class="doc-source">Source: "Colville Tribesmen Hear of Self-Government Plan," <em>The Nespelem Tribune</em>, Nespelem, WA.</div>
 
     <div class="guiding-qs">
-      <div class="gq-label">Guiding Questions</div>
-      <ol>
-        <li>The article says one of the "most significant features" of the new legislation is "the abolishment of the allotment system." Which earlier document describes the allotment system being put <em>into</em> place? What does the abolishment of that system suggest about how federal policy had shifted?</li>
-        <li>This legislation gives tribes the right to vote on whether to accept its provisions. Does this represent a genuine shift toward tribal self-determination, or does it still reflect federal control? Use evidence from the text to support your answer.</li>
-        <li>What clues in the text help you determine when this was written? What is the "Indian Reorganization Act," and what era does it belong to?</li>
-      </ol>
+      <div class="gq-label">Guiding Questions &mdash; Your Responses</div>
+        <div class="question-item">
+          <label class="question-text" for="sa2d_q1">1. The article says one of the "most significant features" of the new legislation is "the abolishment of the allotment system." Which earlier document describes the allotment system being put <em>into</em> place? What does the abolishment of that system suggest about how federal policy had shifted?</label>
+          <div class="answer-requirement"><span>2&ndash;3 sentences</span><span class="req-tag">Point to the text</span></div>
+          <textarea class="answer-area" id="sa2d_q1" data-key="hist102_w2_sa2d_q1" data-part="Source Analysis 2.2 — Document D, Colville Tribesmen" data-label="The End of Allotment" placeholder="Answer in your own words. Mention a detail or short quote from the source."></textarea>
+          <div class="answer-meta"><span class="word-count" id="wc_sa2d_q1">0 words</span><span class="save-indicator" id="si_sa2d_q1">&#10003; Saved</span></div>
+        </div>
+        <div class="question-item">
+          <label class="question-text" for="sa2d_q2">2. This legislation gives tribes the right to vote on whether to accept its provisions. Does this represent a genuine shift toward tribal self-determination, or does it still reflect federal control? Use evidence from the text to support your answer.</label>
+          <div class="answer-requirement"><span>2&ndash;3 sentences</span><span class="req-tag">Point to the text</span></div>
+          <textarea class="answer-area" id="sa2d_q2" data-key="hist102_w2_sa2d_q2" data-part="Source Analysis 2.2 — Document D, Colville Tribesmen" data-label="Self-Determination or Federal Control?" placeholder="Answer in your own words. Mention a detail or short quote from the source."></textarea>
+          <div class="answer-meta"><span class="word-count" id="wc_sa2d_q2">0 words</span><span class="save-indicator" id="si_sa2d_q2">&#10003; Saved</span></div>
+        </div>
+        <div class="question-item">
+          <label class="question-text" for="sa2d_q3">3. What clues in the text help you determine when this was written? What is the "Indian Reorganization Act," and what era does it belong to?</label>
+          <div class="answer-requirement"><span>2&ndash;3 sentences</span><span class="req-tag">Point to the text</span></div>
+          <textarea class="answer-area" id="sa2d_q3" data-key="hist102_w2_sa2d_q3" data-part="Source Analysis 2.2 — Document D, Colville Tribesmen" data-label="Dating Clues" placeholder="Answer in your own words. Mention a detail or short quote from the source."></textarea>
+          <div class="answer-meta"><span class="word-count" id="wc_sa2d_q3">0 words</span><span class="save-indicator" id="si_sa2d_q3">&#10003; Saved</span></div>
+        </div>
+
     </div>
   </div>
 
+
+  <!-- PDF Download -->
+  <div class="pdf-section" style="margin-top:2.5rem;">
+    <div class="pdf-section-label">Complete Notes</div>
+    <h3>Download Your Week 2 Notes PDF</h3>
+    <p>This puts everything into one document: your 14 answers and 12 sets of personal notes from Readings 3.1 and 3.2, plus your 28 responses from this page. Save it and submit it to Canvas by Sunday at 11:59 PM.</p>
+    <button class="pdf-btn" id="pdfBtn" type="button" onclick="generatePDF()">&#x2193; &nbsp; Download Notes PDF</button>
+    <div class="pdf-msg" id="pdfMsg" role="status"></div>
+  </div>
 
   <!-- ── Canvas CTA ── -->
   <div class="canvas-cta">
     <div class="canvas-cta-text">
       <div class="canvas-cta-label">&#x2705; Ready to Discuss?</div>
-      <p>You've read all six documents. Return to Canvas and open the <strong>Week 2 Primary Source Discussion</strong> assignment to begin annotating in Hypothesis. Full instructions and the annotation rubric are in the Canvas assignment page.</p>
+      <p>Once you've read all six documents and downloaded your notes, return to Canvas and open the <strong>Week 2 Primary Source Discussion</strong> assignment to begin annotating in Hypothesis. Full instructions and the annotation rubric are in the Canvas assignment page.</p>
     </div>
     <a class="canvas-go-btn" href="https://modesto.instructure.com/courses/73673/assignments/2429335?module_item_id=6458577" target="_blank">Go to Canvas &rarr;</a>
   </div>
@@ -642,6 +795,251 @@
 
 </main></div>
 <script src="../supabase-config.js"></script>
+<script src="../sources.js"></script>
+<script>
+const LS_KEYS = {
+  q_1:'hist102_w2_r2_q1', q_2:'hist102_w2_r2_q2', q_3:'hist102_w2_r2_q3',
+  q_4:'hist102_w2_r2_q4', q_5:'hist102_w2_r2_q5', q_6:'hist102_w2_r2_q6',
+  vq_2:'hist102_w2_r2_vq1'
+};
+const N_KEYS = {
+  n_1:'hist102_w2_r2_n1', n_2:'hist102_w2_r2_n2', n_3:'hist102_w2_r2_n3',
+  n_4:'hist102_w2_r2_n4', n_5:'hist102_w2_r2_n5', n_6:'hist102_w2_r2_n6'
+};
+const R1_KEYS = {
+  q_1:'hist102_w2_r1_q1', q_2:'hist102_w2_r1_q2', q_3:'hist102_w2_r1_q3',
+  q_4:'hist102_w2_r1_q4', q_5:'hist102_w2_r1_q5', q_6:'hist102_w2_r1_q6',
+  vq_1:'hist102_w2_r1_vq1'
+};
+const R1_N_KEYS = {
+  n_1:'hist102_w2_r1_n1', n_2:'hist102_w2_r1_n2', n_3:'hist102_w2_r1_n3',
+  n_4:'hist102_w2_r1_n4', n_5:'hist102_w2_r1_n5', n_6:'hist102_w2_r1_n6'
+};
+const Q_LABELS_R1 = [
+  'Q1 — Invention and Industrial Transformation',
+  'Q2 — Robber Barons or Captains of Industry?',
+  'Q3 — Workers and the Limits of Organizing',
+  'Q4 — Consumerism and Inequality',
+  'Q5 — Gilded Age Politics and the "Money Question"',
+  'Q6 — The Populist Movement',
+  'Video Response — Populism'
+];
+const N_LABELS_R1 = [
+  'My Notes — 18.1 Inventors of the Age',
+  'My Notes — 18.2 Rise of Big Business',
+  'My Notes — 18.3 Labor',
+  'My Notes — 18.4 Consumer Culture',
+  'My Notes — 20.2 Gilded Age Politics',
+  'My Notes — 20.3 The Populist Movement'
+];
+const Q_LABELS_R2 = [
+  'Q7 — Manifest Destiny and Its Contradictions',
+  'Q8 — The Reality of Homesteading',
+  'Q9 — Gold, Cattle, and the Myth of the West',
+  'Q10 — Native Americans and U.S. Expansion',
+  'Q11 — The Diverse West',
+  'Q12 — Connecting the Readings',
+  'Video Response — Federal Indian Policy'
+];
+const N_LABELS_R2 = [
+  'My Notes — 17.1 Manifest Destiny',
+  'My Notes — 17.2 Homesteading',
+  'My Notes — 17.3 Gold & Cattle',
+  'My Notes — 17.4 Native Americans',
+  'My Notes — The Diverse West',
+  'My Notes — Synthesis'
+];
+
+// ── PDF Generation ──────────────────────────────────────────
+function generatePDF(){
+  var btn = document.getElementById('pdfBtn');
+  btn.disabled = true;
+  btn.textContent = 'Generating PDF\u2026';
+
+  var storedName = 'Student', storedWnum = '';
+  try {
+    var token = JSON.parse(localStorage.getItem('hist102_access_w2') || '{}');
+    if(token.name) storedName = token.name;
+    if(token.wnum) storedWnum = token.wnum;
+  } catch(e){}
+
+  // Collect R1 answers + notes from localStorage
+  var r1Answers = {}, r1Notes = {};
+  ['q_1','q_2','q_3','q_4','q_5','q_6','vq_1'].forEach(function(qId){
+    try{ r1Answers[qId] = localStorage.getItem(R1_KEYS[qId]) || ''; }catch(e){ r1Answers[qId]=''; }
+  });
+  ['n_1','n_2','n_3','n_4','n_5','n_6'].forEach(function(nId){
+    try{ r1Notes[nId] = localStorage.getItem(R1_N_KEYS[nId]) || ''; }catch(e){ r1Notes[nId]=''; }
+  });
+
+  // Collect R2 answers + notes from current page (fall back to localStorage)
+  var r2Answers = {}, r2Notes = {};
+  ['q_1','q_2','q_3','q_4','q_5','q_6','vq_2'].forEach(function(qId){
+    var el = document.getElementById(qId);
+    r2Answers[qId] = el ? el.value : '';
+    if(!r2Answers[qId]){ try{ r2Answers[qId] = localStorage.getItem(LS_KEYS[qId]) || ''; }catch(e){} }
+  });
+  ['n_1','n_2','n_3','n_4','n_5','n_6'].forEach(function(nId){
+    var el = document.getElementById(nId);
+    r2Notes[nId] = el ? el.value : '';
+    if(!r2Notes[nId]){ try{ r2Notes[nId] = localStorage.getItem(N_KEYS[nId]) || ''; }catch(e){} }
+  });
+
+  // Stats
+  var allAnswers = [];
+  ['q_1','q_2','q_3','q_4','q_5','q_6','vq_1'].forEach(function(qId){ allAnswers.push(r1Answers[qId]); });
+  ['q_1','q_2','q_3','q_4','q_5','q_6','vq_2'].forEach(function(qId){ allAnswers.push(r2Answers[qId]); });
+  var totalAnswered = 0, shortCount = 0;
+  allAnswers.forEach(function(a){
+    var words = a.trim() ? a.trim().split(/\s+/).length : 0;
+    if(words >= 10) totalAnswered++;
+    if(words > 0 && words < 10) shortCount++;
+  });
+  var allComplete = (totalAnswered === 14);
+
+  try {
+    var { jsPDF } = window.jspdf;
+    var doc   = new jsPDF({ unit:'pt', format:'letter' });
+    var margin = 60;
+    var pageW  = doc.internal.pageSize.getWidth();
+    var pageH  = doc.internal.pageSize.getHeight();
+    var maxW   = pageW - margin * 2;
+    var y      = margin;
+
+    function checkPage(needed){
+      if(y + needed > pageH - margin){ doc.addPage(); y = margin; }
+    }
+    function addText(text, fontSize, style, color, lineH){
+      doc.setFontSize(fontSize);
+      doc.setFont('times', style || 'normal');
+      if(color) doc.setTextColor(color[0],color[1],color[2]);
+      else doc.setTextColor(30,21,16);
+      var lines = doc.splitTextToSize(text, maxW);
+      checkPage(lines.length * (lineH || fontSize * 1.3));
+      doc.text(lines, margin, y);
+      y += lines.length * (lineH || fontSize * 1.3);
+    }
+    function addIndentedText(text, fontSize, style, color, lineH){
+      var indent = margin + 16;
+      var indentW = maxW - 16;
+      doc.setFontSize(fontSize);
+      doc.setFont('times', style || 'normal');
+      if(color) doc.setTextColor(color[0],color[1],color[2]);
+      else doc.setTextColor(30,21,16);
+      var lines = doc.splitTextToSize(text, indentW);
+      checkPage(lines.length * (lineH || fontSize * 1.3));
+      doc.text(lines, indent, y);
+      y += lines.length * (lineH || fontSize * 1.3);
+    }
+
+    // Cover header
+    doc.setFillColor(26,21,16);
+    doc.rect(0,0,pageW,80,'F');
+    doc.setFontSize(18); doc.setFont('times','bold'); doc.setTextColor(247,242,232);
+    doc.text('HIST C1002 \u2014 US History After 1877', margin, 32);
+    doc.setFontSize(12); doc.setFont('times','normal'); doc.setTextColor(200,146,42);
+    doc.text('Week 2 Reading Notes  \u00B7  The Gilded Age and Industrialization', margin, 52);
+    doc.setTextColor(107,94,80);
+    doc.text(storedName + (storedWnum ? '  \u00B7  '+storedWnum : '') + '  \u00B7  Generated '+new Date().toLocaleDateString(), margin, 68);
+    y = 100;
+
+    // Reading 3.1
+    addText('Reading 3.1 \u2014 Capitalism, Labor, and Populism (OpenStax Ch. 18 & 20)', 14, 'bold', [154,111,42]);
+    y += 6;
+    Q_LABELS_R1.forEach(function(label, i){
+      var qId = i < 6 ? 'q_'+(i+1) : 'vq_1';
+      var answer = r1Answers[qId] || '(no answer entered)';
+      var note   = (i < 6) ? (r1Notes['n_'+(i+1)] || '') : '';
+      checkPage(60);
+      doc.setDrawColor(224,213,190); doc.line(margin, y, pageW-margin, y); y += 10;
+      addText(label, 10, 'bold', [61,96,83]); y += 2;
+      addText(answer, 10, 'normal', [30,21,16], 14); y += 6;
+      if(note){
+        addText(N_LABELS_R1[i], 9, 'bold', [30,68,136]); y += 1;
+        addIndentedText(note, 9, 'italic', [58,80,110], 13); y += 6;
+      }
+      y += 6;
+    });
+
+    y += 10; checkPage(30);
+    doc.setDrawColor(154,111,42); doc.line(margin,y,pageW-margin,y); y += 20;
+
+    // Reading 3.2
+    addText('Reading 3.2 \u2014 Westward Migration (OpenStax Ch. 17)', 14, 'bold', [154,111,42]);
+    y += 6;
+    Q_LABELS_R2.forEach(function(label, i){
+      var qId = i < 6 ? 'q_'+(i+1) : 'vq_2';
+      var answer = r2Answers[qId] || '(no answer entered)';
+      var note   = (i < 6) ? (r2Notes['n_'+(i+1)] || '') : '';
+      checkPage(60);
+      doc.setDrawColor(224,213,190); doc.line(margin, y, pageW-margin, y); y += 10;
+      addText(label, 10, 'bold', [61,96,83]); y += 2;
+      addText(answer, 10, 'normal', [30,21,16], 14); y += 6;
+      if(note){
+        addText(N_LABELS_R2[i], 9, 'bold', [30,68,136]); y += 1;
+        addIndentedText(note, 9, 'italic', [58,80,110], 13); y += 6;
+      }
+      y += 6;
+    });
+
+    // Primary sources: boxes on this page
+    sourceAnswers().forEach(function(part){
+      y += 10; checkPage(90);
+      doc.setDrawColor(154,111,42); doc.line(margin,y,pageW-margin,y); y += 20;
+      addText(part.heading, 14, 'bold', [154,111,42]);
+      y += 6;
+      part.items.forEach(function(it){
+        checkPage(60);
+        doc.setDrawColor(224,213,190); doc.line(margin, y, pageW-margin, y); y += 10;
+        addText(it.label, 10, 'bold', [61,96,83]); y += 2;
+        addText(it.answer || '(no answer entered)', 10, 'normal', [30,21,16], 14); y += 12;
+      });
+    });
+    var src = sourceTotals();
+
+    // Footer
+    y += 20; checkPage(40);
+    doc.setDrawColor(26,21,16); doc.line(margin,y,pageW-margin,y); y += 14;
+    doc.setFontSize(8); doc.setFont('times','normal'); doc.setTextColor(107,94,80);
+    doc.text(totalAnswered+'/14 reading questions  \u00B7  '+src.answered+'/'+src.total+' source responses  \u00B7  profhauselmann.org  \u00B7  HIST C1002 Spring 2027', margin, y);
+
+    var filename = 'HISTC1002_W2_ReadingNotes_'+(storedWnum||'student')+'.pdf';
+    doc.save(filename);
+
+    // Log to Supabase
+    try{ sbInsert('pdf_downloads',{ student_name:storedName, student_w_num:storedWnum, week_id:'w2', answers_count:totalAnswered, filename:filename }); }catch(e){}
+
+    try{
+      var sub = { student_name:storedName, student_w_num:storedWnum, week_id:'w2', total_questions:totalAnswered, questions_short:shortCount, all_complete:allComplete };
+      ['q_1','q_2','q_3','q_4','q_5','q_6'].forEach(function(qId,i){
+        var n = i+1;
+        var words = r1Answers[qId].trim() ? r1Answers[qId].trim().split(/\s+/).length : 0;
+        sub['r1_q'+n+'_answer'] = r1Answers[qId];
+        sub['r1_q'+n+'_words']  = words;
+      });
+      ['q_1','q_2','q_3','q_4','q_5','q_6'].forEach(function(qId,i){
+        var n = i+1;
+        var words = r2Answers[qId].trim() ? r2Answers[qId].trim().split(/\s+/).length : 0;
+        sub['r2_q'+n+'_answer'] = r2Answers[qId];
+        sub['r2_q'+n+'_words']  = words;
+      });
+      sbInsert('reading_submissions', sub);
+    }catch(e){}
+
+    var msgEl = document.getElementById('pdfMsg');
+    msgEl.textContent = '\u2713 PDF downloaded \u2014 '+totalAnswered+'/14 reading questions and '+src.answered+'/'+src.total+' source responses answered. Submit it to Canvas by Sunday at 11:59 PM.';
+    msgEl.classList.add('visible');
+    btn.disabled = false;
+    btn.textContent = '\u2193  Download Notes PDF';
+
+  } catch(err){
+    console.error('PDF error:', err);
+    btn.disabled = false;
+    btn.textContent = '\u2193  Download Notes PDF';
+    alert('PDF generation failed. Please try again or contact Prof. Hauselmann.');
+  }
+}
+</script>
 <script>
 (function logPageView() {
   try {
