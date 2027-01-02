@@ -2,7 +2,7 @@
  * HIST C1001 — Reading notes (shared by reading and primary source pages)
  * - Saves each .answer-area to this browser under its data-key
  * - Tracks progress and word counts
- * - Blocks pasting and dropping text into answers, with a short message
+ * - Allows pasting, but records it so the PDF can mark pasted answers
  * - generatePDF(): builds the notes PDF from the page's NOTES object
  *   (see week1/primary-sources.html) and logs the download to Supabase
  */
@@ -40,28 +40,52 @@
     });
     ta.addEventListener('blur', function () { clearTimeout(timer); save(ta); });
   });
-  /* ── No pasting: students type their own answers ── */
-  function noPaste(ta) {
-    var id = 'np_' + ta.id, m = byId(id);
+  /* ── Pasting is allowed, but marked in the PDF ──
+     Kept under the answer's key + '_paste' as {n, words}. Text the student
+     copied from an answer box on this page is not counted, and clearing the
+     answer clears its mark. */
+  var ownCopy = '', lastPaste = 0;
+  function squash(s) { return (s || '').replace(/\s+/g, ' ').trim(); }
+  function countPaste(ta, text) {
+    text = squash(text);
+    lastPaste = Date.now();
+    if (!text || text === ownCopy) return;
+    var k = ta.dataset.key + '_paste', r = null;
+    try { r = JSON.parse(localStorage.getItem(k)); } catch (e) {}
+    r = r || { n: 0, words: 0 };
+    r.n++; r.words += words(text);
+    try { localStorage.setItem(k, JSON.stringify(r)); } catch (e) {}
+    showPaste(ta);
+  }
+  function showPaste(ta) {
+    var id = 'pm_' + ta.id, m = byId(id), on = false;
+    try { on = !!localStorage.getItem(ta.dataset.key + '_paste'); } catch (e) {}
     if (!m) {
+      if (!on) return;
       m = document.createElement('div');
-      m.id = id; m.className = 'no-paste-msg'; m.setAttribute('role', 'alert');
+      m.id = id; m.className = 'paste-msg'; m.setAttribute('role', 'status');
       m.style.cssText = 'font-size:0.85rem;color:#8c3a1e;margin-top:0.4rem;';
       ta.insertAdjacentElement('afterend', m);
     }
-    m.textContent = 'Pasting is turned off. Please type your answer in your own words, including any quotes.';
-    clearTimeout(m.timer);
-    m.timer = setTimeout(function () { m.textContent = ''; }, 6000);
+    m.textContent = on ? 'This answer includes pasted text, which will be marked in your notes PDF. Put quotes in quotation marks.' : '';
   }
   areas.forEach(function (ta) {
-    function block(e) { e.preventDefault(); noPaste(ta); }
-    ta.addEventListener('paste', block);
-    ta.addEventListener('drop', block);
-    // Some phone keyboards insert the clipboard without a paste event.
-    // Spelling corrections and dictation use other input types and still work.
+    function remember() { ownCopy = squash(ta.value.slice(ta.selectionStart, ta.selectionEnd)); }
+    ta.addEventListener('copy', remember);
+    ta.addEventListener('cut', remember);
+    ta.addEventListener('dragstart', remember);
+    ta.addEventListener('paste', function (e) { countPaste(ta, e.clipboardData && e.clipboardData.getData('text/plain')); });
+    ta.addEventListener('drop', function (e) { countPaste(ta, e.dataTransfer && e.dataTransfer.getData('text/plain')); });
+    // Some phone keyboards insert the clipboard without a paste event
     ta.addEventListener('beforeinput', function (e) {
-      if (/^insertFrom(Paste|Drop|Yank)/.test(e.inputType)) block(e);
+      if (/^insertFrom(Paste|Drop|Yank)/.test(e.inputType) && Date.now() - lastPaste > 500) countPaste(ta, e.data);
     });
+    ta.addEventListener('input', function () {
+      if (ta.value.trim()) return;
+      try { localStorage.removeItem(ta.dataset.key + '_paste'); } catch (e) {}
+      showPaste(ta);
+    });
+    showPaste(ta);
   });
 
   showProgress();
@@ -86,6 +110,18 @@ function generatePDF() {
     doc.text(NOTES.title, M, 20);
     doc.text((student.name || 'Student') + (student.wnum ? '  ·  ' + student.wnum : ''), W - M, 20, { align: 'right' });
 
+    function pasted(key) {
+      try { return JSON.parse(localStorage.getItem(key + '_paste')) || { n: 0, words: 0 }; } catch (e) { return { n: 0, words: 0 }; }
+    }
+    var marked = 0;
+    NOTES.parts.forEach(function (part) {
+      part.labels.forEach(function (l, i) { if (pasted(part.prefix + (i + 1)).n) marked++; });
+    });
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5);
+    if (marked) doc.setTextColor(140, 58, 30); else doc.setTextColor(120, 110, 100);
+    doc.text(marked ? 'Pasted text in ' + marked + ' answer' + (marked === 1 ? '' : 's') + ' (marked below).'
+                   : 'No pasted text recorded.', M, y); y += 7;
+
     NOTES.parts.forEach(function (part) {
       room(30);
       doc.setFillColor(237, 229, 212); doc.rect(M, y, USE, 8, 'F');
@@ -95,9 +131,14 @@ function generatePDF() {
         var a = '';
         try { a = (localStorage.getItem(part.prefix + (i + 1)) || '').trim(); } catch (e) {}
         if (!a) { blank++; if (where.indexOf(part.heading) < 0) where.push(part.heading); }
-        room(16);
+        room(21);
         doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(154, 111, 42);
         doc.text('Q' + (++q) + ' — ' + label, M, y); y += 5;
+        var pa = pasted(part.prefix + (i + 1));
+        if (pa.n) {
+          doc.setFont('helvetica', 'italic'); doc.setFontSize(8.5); doc.setTextColor(140, 58, 30);
+          doc.text('Includes pasted text: about ' + pa.words + ' word' + (pa.words === 1 ? '' : 's') + (pa.n > 1 ? ', in ' + pa.n + ' pastes' : ''), M, y); y += 5;
+        }
         doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(58, 48, 40);
         doc.splitTextToSize(a || '[No answer recorded]', USE).forEach(function (line) { room(5); doc.text(line, M, y); y += 5; });
         y += 5;
