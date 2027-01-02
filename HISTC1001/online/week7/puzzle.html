@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Week 7 Unlock — Road to War Review | HIST C1001</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,400;0,500;1,400&family=Playfair+Display:ital,wght@0,600;0,700;0,900;1,600;1,700&family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;0,8..60,600;1,8..60,300;1,8..60,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    .puzzle-wrap { max-width: 720px; margin: 0 auto; padding: 0 1.5rem 4rem; }
+
+    .pw-display { display: flex; gap: 12px; justify-content: center; margin: 2rem 0 0.5rem; }
+    .letter-box {
+      width: 58px; height: 70px;
+      border: 2px solid var(--rule-strong);
+      border-radius: 6px;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      background: var(--cream-dark);
+      transition: background 0.4s, border-color 0.4s;
+    }
+    .letter-box.revealed { background: var(--gold); border-color: var(--gold); }
+    .letter-box .ltr {
+      font-family: 'DM Mono', monospace;
+      font-size: 1.9rem; font-weight: 500;
+      color: var(--cream); opacity: 0;
+      transition: opacity 0.4s; line-height: 1;
+    }
+    .letter-box.revealed .ltr { opacity: 1; }
+    .letter-box .ltr-qnum {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.58rem; letter-spacing: 0.1em;
+      color: var(--ink-light); margin-top: 5px; text-transform: uppercase;
+    }
+    .letter-box.revealed .ltr-qnum { color: var(--cream-deep); }
+
+    .puzzle-prog-wrap {
+      background: var(--cream-deep); border-radius: 3px;
+      height: 5px; margin: 0.75rem 0 2.5rem; overflow: hidden;
+    }
+    .puzzle-prog-fill {
+      height: 100%; background: var(--gold); border-radius: 3px;
+      width: 0%; transition: width 0.4s ease;
+    }
+
+    .q-card {
+      background: #fff;
+      border: 1px solid var(--rule-strong);
+      border-left: 4px solid var(--rule-strong);
+      border-radius: 0 4px 4px 0;
+      padding: 1.4rem 1.6rem; margin-bottom: 1rem;
+      transition: border-left-color 0.3s;
+    }
+    .q-card.state-correct { border-left-color: var(--gold); }
+    .q-card.state-wrong   { border-left-color: var(--rust); animation: shake 0.3s ease; }
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      25%      { transform: translateX(-7px); }
+      75%      { transform: translateX(7px); }
+    }
+
+    .q-eyebrow {
+      font-family: 'DM Mono', monospace; font-size: 0.6rem;
+      letter-spacing: 0.15em; text-transform: uppercase;
+      color: var(--ink-light); margin-bottom: 0.6rem;
+    }
+    .q-eyebrow .unlock-tag { color: var(--gold); font-weight: 500; }
+
+    .q-text {
+      font-family: 'Playfair Display', serif; font-size: 1rem;
+      font-weight: 600; color: var(--ink); line-height: 1.5; margin-bottom: 1rem;
+    }
+
+    .q-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    @media(max-width: 560px) { .q-options { grid-template-columns: 1fr; } }
+
+    .opt-btn {
+      font-family: 'Source Serif 4', Georgia, serif; font-size: 0.88rem;
+      font-weight: 300; color: var(--ink); background: var(--cream);
+      border: 1px solid var(--rule-strong); border-radius: 3px;
+      padding: 0.7rem 0.9rem; text-align: left; cursor: pointer;
+      line-height: 1.5; transition: background 0.15s, border-color 0.15s;
+    }
+    .opt-btn:hover:not(:disabled) { background: var(--cream-dark); border-color: var(--gold); }
+    .opt-btn:disabled { cursor: default; }
+    .opt-btn.opt-correct { background: var(--gold); border-color: var(--gold); color: var(--cream); }
+    .opt-btn.opt-wrong   { background: #fdf4f2; border-color: var(--rust); color: var(--rust); }
+
+    .q-feedback {
+      display: none; font-family: 'Source Serif 4', Georgia, serif;
+      font-size: 0.86rem; font-weight: 300; line-height: 1.65;
+      margin-top: 0.9rem; padding: 0.75rem 1rem; border-radius: 3px;
+    }
+    .q-feedback.fb-correct {
+      display: block; background: rgba(154,111,42,0.08);
+      border-left: 3px solid var(--gold); color: var(--ink-mid);
+    }
+    .q-feedback.fb-wrong {
+      display: block; background: #fdf4f2;
+      border-left: 3px solid var(--rust); color: var(--ink-mid);
+    }
+
+    .victory-banner {
+      display: none; text-align: center;
+      border: 2px solid var(--gold); border-radius: 6px;
+      padding: 2.5rem 2rem; margin-top: 1.5rem; background: var(--cream-dark);
+    }
+    .victory-banner.show { display: block; }
+    .victory-eyebrow {
+      font-family: 'DM Mono', monospace; font-size: 0.62rem;
+      letter-spacing: 0.18em; text-transform: uppercase;
+      color: var(--gold); margin-bottom: 0.5rem;
+    }
+    .victory-title {
+      font-family: 'Playfair Display', serif; font-size: 1.5rem;
+      font-weight: 700; color: var(--ink); margin-bottom: 0.5rem;
+    }
+    .victory-code {
+      font-family: 'DM Mono', monospace; font-size: 2.4rem;
+      font-weight: 500; letter-spacing: 0.25em; color: var(--gold); margin: 0.75rem 0;
+    }
+    .victory-sub {
+      font-family: 'Source Serif 4', Georgia, serif; font-size: 0.92rem;
+      color: var(--ink-mid); margin-bottom: 1.5rem;
+    }
+    .victory-cta {
+      display: inline-block; font-family: 'DM Mono', monospace;
+      font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--cream); background: var(--ink); border: none; border-radius: 3px;
+      padding: 0.75rem 1.75rem; text-decoration: none; cursor: pointer; transition: background 0.2s;
+    }
+    @media (max-width:600px) { .pw-display { gap:6px; padding-left:8px; padding-right:8px; } .letter-box { width:auto; flex:1 1 0; min-width:0; } }
+    .victory-cta:hover { background: var(--gold); text-decoration: none; color: var(--cream); }
+  </style>
+</head>
+<body>
+
+<nav class="progress-strip">
+  <div class="progress-inner">
+    <span class="prog-step active"><span class="step-num">1</span> Unlock</span>
+    <span class="prog-step"><span class="step-num">2</span> Entry</span>
+    <span class="prog-step"><span class="step-num">3</span> Overview</span>
+    <span class="prog-step"><span class="step-num">4</span> Video</span>
+    <span class="prog-step"><span class="step-num">5</span> Reading 7.1</span>
+    <span class="prog-step"><span class="step-num">6</span> Reading 7.2</span>
+    <span class="prog-step"><span class="step-num">7</span> Primary Sources</span>
+  </div>
+</nav>
+
+<header class="page-header">
+  <div class="header-inner">
+    <div class="page-eyebrow">Week 7 &nbsp;&middot;&nbsp; Before You Begin</div>
+    <h1>Crack the Code</h1>
+    <p class="page-subtitle">A Road to War Review &mdash; answer all seven to unlock your Week 7 access code</p>
+    <div class="header-chips">
+      <span class="chip chip-time">~10 min</span>
+      <span class="chip chip-site">Not graded</span>
+    </div>
+  </div>
+</header>
+
+<div class="puzzle-wrap">
+
+  <p style="font-family:'Source Serif 4',Georgia,serif; font-size:0.95rem; color:var(--ink-mid); line-height:1.75; margin-bottom:1.5rem;">
+    Before starting this week, let&rsquo;s make sure last week&rsquo;s history is still fresh. Each answer reveals one letter of your Week 7 access code. A wrong answer still reveals the letter, but read the feedback, because this material connects directly to what&rsquo;s coming. Already have the code? <a href="gate.html">Go to the Week 7 entry page</a>.
+  </p>
+
+  <div class="pw-display">
+    <div class="letter-box" id="lb-0"><span class="ltr">F</span><span class="ltr-qnum">Q1</span></div>
+    <div class="letter-box" id="lb-1"><span class="ltr">R</span><span class="ltr-qnum">Q2</span></div>
+    <div class="letter-box" id="lb-2"><span class="ltr">E</span><span class="ltr-qnum">Q3</span></div>
+    <div class="letter-box" id="lb-3"><span class="ltr">E</span><span class="ltr-qnum">Q4</span></div>
+    <div class="letter-box" id="lb-4"><span class="ltr">D</span><span class="ltr-qnum">Q5</span></div>
+    <div class="letter-box" id="lb-5"><span class="ltr">O</span><span class="ltr-qnum">Q6</span></div>
+    <div class="letter-box" id="lb-6"><span class="ltr">M</span><span class="ltr-qnum">Q7</span></div>
+  </div>
+  <div class="puzzle-prog-wrap">
+    <div class="puzzle-prog-fill" id="prog-fill"></div>
+  </div>
+
+  <div id="questions-mount"></div>
+
+  <div class="victory-banner" id="victory">
+    <div class="victory-eyebrow">All seven letters unlocked</div>
+    <div class="victory-title">Your Week 7 Access Code</div>
+    <div class="victory-code">FREEDOM</div>
+    <p class="victory-sub">Enter this code on the next page when prompted. Write it down, in case you need to enter the week again.</p>
+    <a href="gate.html" class="victory-cta">Continue to Week 7 &rarr;</a>
+  </div>
+
+
+</div><!-- /.puzzle-wrap -->
+
+<script>
+(function() {
+  var QUESTIONS = [
+    {
+      "q": "What did the Missouri Compromise of 1820 do?",
+      "opts": [
+        "Gave Missouri back to France",
+        "Outlawed slavery in every state",
+        "Moved the capital to St. Louis",
+        "Admitted Missouri as a slave state and Maine as a free state"
+      ],
+      "answer": 3,
+      "feedback": "It also drew a line across the Louisiana Purchase to limit slavery in the North. The compromise held for more than thirty years. This week you will see what happened when no compromise could."
+    },
+    {
+      "q": "What did the Wilmot Proviso try to do?",
+      "opts": [
+        "Ban slavery in land taken from Mexico",
+        "Give Texas back to Mexico",
+        "Pay slaveholders for freeing people",
+        "Open the West to the slave trade"
+      ],
+      "answer": 0,
+      "feedback": "It never became law, but it split the parties along sectional lines. The future of slavery in the West would help cause the war you study this week."
+    },
+    {
+      "q": "What did William Lloyd Garrison demand in The Liberator?",
+      "opts": [
+        "That slavery end slowly over fifty years",
+        "That freed people move to Africa",
+        "That slavery end at once",
+        "That slavery stay out of politics"
+      ],
+      "answer": 2,
+      "feedback": "Immediate emancipation seemed extreme to most White Americans in 1831. This week you will read the proclamation that made emancipation a war aim 32 years later."
+    },
+    {
+      "q": "What did the Declaration of Rights and Sentiments say in 1848?",
+      "opts": [
+        "Women should stay out of public life",
+        "All men and women are created equal",
+        "Only married women should vote",
+        "Slavery should spread west"
+      ],
+      "answer": 1,
+      "feedback": "The Seneca Falls convention used the words of the Declaration of Independence. This week you will see Lincoln return to those same words at Gettysburg."
+    },
+    {
+      "q": "What did the Fugitive Slave Act of 1850 require?",
+      "opts": [
+        "Canada to return people who escaped",
+        "Enslaved people to carry passes in the North",
+        "Northern states to pay for the Underground Railroad",
+        "People in free states to help return those who escaped slavery"
+      ],
+      "answer": 3,
+      "feedback": "The law brought slavery to northern doorsteps. During the war, enslaved people escaped to Union lines by the thousands, and Susie King Taylor was one of them."
+    },
+    {
+      "q": "What did the Supreme Court decide in the Dred Scott case?",
+      "opts": [
+        "Black people could not be citizens, and Congress could not ban slavery in the territories",
+        "Dred Scott and his family were free",
+        "Kansas would be a free state",
+        "The Fugitive Slave Act was unconstitutional"
+      ],
+      "answer": 0,
+      "feedback": "The decision outraged many northerners. This week you will read how the Fourteenth Amendment overturned it."
+    },
+    {
+      "q": "What was John Brown trying to do at Harpers Ferry in 1859?",
+      "opts": [
+        "Rob a bank to pay his debts",
+        "Help Virginia leave the Union",
+        "Seize weapons and start an uprising against slavery",
+        "Capture Abraham Lincoln"
+      ],
+      "answer": 2,
+      "feedback": "Brown was hanged, but he terrified White southerners. About a year later, Lincoln was elected and southern states began to secede."
+    }
+  ];
+
+  var answered = [false, false, false, false, false, false, false];
+
+  function revealLetter(i) {
+    document.getElementById('lb-' + i).classList.add('revealed');
+  }
+
+  function updateProgress() {
+    var count = answered.filter(Boolean).length;
+    document.getElementById('prog-fill').style.width = (count / QUESTIONS.length * 100) + '%';
+    if (count === QUESTIONS.length) {
+      setTimeout(function() {
+        var v = document.getElementById('victory');
+        v.classList.add('show');
+        v.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 600);
+    }
+  }
+
+  function handleAnswer(qi, chosen) {
+    if (answered[qi]) return;
+    var q = QUESTIONS[qi];
+    var optsEl = document.getElementById('opts-' + qi);
+    var btns = optsEl.querySelectorAll('button');
+    var fbEl = document.getElementById('fb-' + qi);
+    var card = document.getElementById('qcard-' + qi);
+
+    btns.forEach(function(b) { b.disabled = true; });
+
+    if (chosen === q.answer) {
+      btns[chosen].classList.add('opt-correct');
+      card.classList.add('state-correct');
+      fbEl.className = 'q-feedback fb-correct';
+      fbEl.textContent = q.feedback;
+    } else {
+      btns[chosen].classList.add('opt-wrong');
+      btns[q.answer].classList.add('opt-correct');
+      card.classList.add('state-wrong');
+      fbEl.className = 'q-feedback fb-wrong';
+      fbEl.textContent = 'Not quite — the correct answer is highlighted above. ' + q.feedback;
+      setTimeout(function() { card.classList.remove('state-wrong'); }, 400);
+    }
+
+    answered[qi] = true;
+    revealLetter(qi);
+    updateProgress();
+  }
+
+  window.handleAnswer = handleAnswer;
+
+  function buildQuestions() {
+    var mount = document.getElementById('questions-mount');
+    QUESTIONS.forEach(function(q, i) {
+      var card = document.createElement('div');
+      card.className = 'q-card';
+      card.id = 'qcard-' + i;
+
+      var eyebrow = document.createElement('p');
+      eyebrow.className = 'q-eyebrow';
+      eyebrow.innerHTML = 'Question ' + (i + 1) + ' &nbsp;&middot;&nbsp; <span class="unlock-tag">unlocks letter ' + (i + 1) + '</span>';
+
+      var qtext = document.createElement('p');
+      qtext.className = 'q-text';
+      qtext.textContent = q.q;
+
+      var optsDiv = document.createElement('div');
+      optsDiv.className = 'q-options';
+      optsDiv.id = 'opts-' + i;
+
+      q.opts.forEach(function(opt, j) {
+        var btn = document.createElement('button');
+        btn.className = 'opt-btn';
+        btn.textContent = opt;
+        btn.setAttribute('onclick', 'handleAnswer(' + i + ',' + j + ')');
+        optsDiv.appendChild(btn);
+      });
+
+      var fb = document.createElement('div');
+      fb.className = 'q-feedback';
+      fb.id = 'fb-' + i;
+
+      card.appendChild(eyebrow);
+      card.appendChild(qtext);
+      card.appendChild(optsDiv);
+      card.appendChild(fb);
+      mount.appendChild(card);
+    });
+  }
+
+  buildQuestions();
+})();
+</script>
+</body>
+</html>
